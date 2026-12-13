@@ -45,6 +45,9 @@ breath_map.analyze_take              the whole take
 
 Live singing adds a `breath_map.live_take` span with frames sent to Presage and samples received.
 The session id is the Sentry conversation id, so the coach chat follow-ups group with the take.
+Every `invoke_agent` span also carries the run's outcome, tool error count and estimated cost, and the
+app's own Agent runs page shows the same numbers with a link straight to each trace (`SENTRY_TRACE_URL`),
+so a singer's report and its trace are one click apart.
 
 [Screenshot: the trace waterfall for one take]
 [Screenshot: Insights → AI → Agents, showing the breath_coach agent]
