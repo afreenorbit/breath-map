@@ -1,0 +1,94 @@
+import { EventEmitter } from 'node:events';
+import { config } from '../config.js';
+import { loadSdk, readBreathing } from './sdk.js';
+import type { TracePoint } from '../../shared/types.js';
+
+export interface LiveEvents {
+  trace: (chest: TracePoint[], belly: TracePoint[], rate?: number) => void;
+  hint: (code: number, hint: string) => void;
+  error: (code: number, message: string, retryable: boolean) => void;
+  status: (state: string, message?: string) => void;
+}
+
+/**
+ * One live Presage session fed by frames the browser sends over the WebSocket.
+ * Only one can run at a time (the native SDK keeps process-wide state).
+ */
+export class PresageLive extends EventEmitter {
+  private sdk: any = null;
+  private lastChest = 0;
+  private lastBelly = 0;
+  private lastFrameTs = 0;
+  private originSec = 0;
+  readonly chest: TracePoint[] = [];
+  readonly belly: TracePoint[] = [];
+  readonly rate: { t: number; bpm: number; confidence: number }[] = [];
+  readonly hints: string[] = [];
+  private static busy = false;
+
+  async start(originMs: number) {
+    if (!config.presageApiKey) { this.emit('status', 'no-key', 'Add PRESAGE_API_KEY to .env to measure your breathing.'); return false; }
+    if (PresageLive.busy) { this.emit('status', 'error', 'Another live session is already running.'); return false; }
+    const { mod, messages, error } = await loadSdk();
+    if (!mod) { this.emit('status', 'no-sdk', `Presage SDK could not load on this machine: ${error}`); return false; }
+
+    this.originSec = originMs / 1000;
+    PresageLive.busy = true;
+    const sdk = new mod.SmartSpectraSDK({
+      apiKey: config.presageApiKey,
+      requestedMetrics: [...mod.breathingMetrics],
+      enableTelemetry: config.presageTelemetry,
+    });
+    this.sdk = sdk;
+
+    sdk.on('metrics', (buf: Buffer) => {
+      try {
+        const d = readBreathing(messages, buf);
+        const c = d.chest.filter((p) => p.tsUs > this.lastChest).map((p) => ({ t: p.tsUs / 1e6 - this.originSec, v: p.v }));
+        const b = d.belly.filter((p) => p.tsUs > this.lastBelly).map((p) => ({ t: p.tsUs / 1e6 - this.originSec, v: p.v }));
+        if (d.chest.length) this.lastChest = Math.max(this.lastChest, ...d.chest.map((p) => p.tsUs));
+        if (d.belly.length) this.lastBelly = Math.max(this.lastBelly, ...d.belly.map((p) => p.tsUs));
+        this.chest.push(...c);
+        this.belly.push(...b);
+        const r = d.rate[d.rate.length - 1];
+        if (r) this.rate.push({ t: r.tsUs / 1e6 - this.originSec, bpm: r.bpm, confidence: r.confidence });
+        if (c.length || b.length) this.emit('trace', c, b, r?.bpm);
+      } catch (err) {
+        console.warn('[presage] could not decode metrics', err);
+      }
+    });
+    sdk.on('validationStatus', (code: number, _ts: number, hint: string) => {
+      if (code !== 0 && hint) { this.hints.push(hint); this.emit('hint', code, hint); }
+    });
+    sdk.on('error', (code: number, message: string, retryable: boolean) => this.emit('error', code, message, retryable));
+    sdk.on('processingStatus', (s: number) => this.emit('status', 'running', `processing status ${s}`));
+
+    sdk.useCustomInput(mod.FrameTransform.kNone);
+    sdk.start();
+    this.emit('status', 'running');
+    return true;
+  }
+
+  /** RGBA frame from the browser. Timestamps must strictly increase. */
+  pushFrame(rgba: Uint8Array, width: number, height: number, tsUs: number) {
+    if (!this.sdk) return;
+    const ts = Math.max(Math.round(tsUs), this.lastFrameTs + 1);
+    this.lastFrameTs = ts;
+    try {
+      this.sdk.sendFrame(rgba, width, height, width * 4, 2 /* PixelFormat.kRGBA */, ts);
+    } catch (err) {
+      console.warn('[presage] sendFrame failed', err);
+    }
+  }
+
+  async stop() {
+    const sdk = this.sdk;
+    this.sdk = null;
+    if (sdk) {
+      try { await sdk.stopAsync(); } catch { /* already stopped */ }
+      try { await sdk.destroy(); } catch { /* ignore */ }
+    }
+    PresageLive.busy = false;
+    this.emit('status', 'stopped');
+  }
+}

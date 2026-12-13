@@ -1,0 +1,43 @@
+/**
+ * Loads the SmartSpectra Node SDK lazily, so Breath Map still starts (sample mode,
+ * coach, reports) on machines where the native SDK can't load, e.g. Intel Macs.
+ * Supported: macOS Apple Silicon, Linux x64/arm64 (glibc 2.35+), Windows x64. Node 20+.
+ */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+export type SdkModule = any;
+
+let cached: { mod: SdkModule | null; messages: any; error?: string } | null = null;
+
+export async function loadSdk() {
+  if (cached) return cached;
+  try {
+    const mod = await import('@smartspectra/node-sdk');
+    const messages = await import('@smartspectra/node-sdk/messages');
+    cached = { mod: (mod as any).default ?? mod, messages };
+  } catch (err) {
+    cached = { mod: null, messages: null, error: err instanceof Error ? err.message : String(err) };
+  }
+  return cached;
+}
+
+export const toNum = (x: unknown): number =>
+  typeof x === 'number' ? x : x && typeof (x as any).toNumber === 'function' ? (x as any).toNumber() : Number(x);
+
+export interface DecodedBreathing {
+  chest: { tsUs: number; v: number }[];
+  belly: { tsUs: number; v: number }[];
+  rate: { tsUs: number; bpm: number; confidence: number }[];
+}
+
+/** Pulls the breathing traces out of one decoded Metrics message. */
+export function readBreathing(messages: any, buf: Buffer): DecodedBreathing {
+  const m = messages.decodeMetrics(buf) as any;
+  const b = m?.breathing ?? {};
+  const pts = (arr: any[] | undefined) =>
+    (arr ?? []).map((p) => ({ tsUs: toNum(p.timestamp), v: Number(p.value) })).filter((p) => Number.isFinite(p.v));
+  return {
+    chest: pts(b.upperTrace),
+    belly: pts(b.lowerTrace),
+    rate: (b.rate ?? []).map((p: any) => ({ tsUs: toNum(p.timestamp), bpm: Number(p.value), confidence: Number(p.confidence ?? 0) })),
+  };
+}
