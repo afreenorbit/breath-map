@@ -14,7 +14,7 @@
     "build": "vite build",
     "start": "tsx --import ./server/instrument.ts server/index.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p web/tsconfig.json",
-    "test": "node --import tsx --test test/*.test.ts",
+    "test": "tsx --tsconfig web/tsconfig.json --test test/*.test.ts",
     "ursing:list": "python3 scripts/ursing/fetch.py --list",
     "ursing:fetch": "python3 scripts/ursing/fetch.py",
     "ursing:check": "tsx scripts/ursing/check.ts",

@@ -122,10 +122,26 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
 const server = createServer(app);
 const wss = new WebSocketServer({ server, path: undefined });
 
-wss.on('connection', async (ws: WebSocket, req) => {
+wss.on('connection', (ws: WebSocket, req) => {
+  // Listen at once (messages can arrive while the session loads), and handle them one at a time, in order.
+  let queue: Promise<unknown> = Promise.resolve();
+  let handle: (data: unknown, isBinary: boolean) => Promise<void> = async () => undefined;
+  let onClose: () => Promise<void> = async () => undefined;
+  ws.on('message', (data, isBinary) => {
+    // Video frames skip the queue: a frame that arrives before Presage is ready is dropped, not piled up in memory.
+    if (isBinary) { void handle(data, true).catch((e) => console.error('[live]', e)); return; }
+    queue = queue.then(() => handle(data, false)).catch((e) => console.error('[live]', e));
+  });
+  ws.on('close', () => { queue = queue.then(() => onClose()).catch((e) => console.error('[live]', e)); });
   const m = /^\/ws\/live\/([a-zA-Z0-9-]+)/.exec(req.url ?? '');
-  const s = m ? await loadSession(m[1]) : null;
-  if (!s) { ws.close(1008, 'unknown session'); return; }
+  const ready = (m ? loadSession(m[1]) : Promise.resolve(null)).then((s) => {
+    if (!s) { ws.close(1008, 'unknown session'); return; }
+    setupLive(ws, s, (h, c) => { handle = h; onClose = c; });
+  });
+  queue = queue.then(() => ready);
+});
+
+function setupLive(ws: WebSocket, s: RawSession, bind: (h: (data: unknown, isBinary: boolean) => Promise<void>, c: () => Promise<void>) => void) {
   const send = (msg: LiveServerMsg) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(msg));
   const live = new PresageLive();
   live.on('trace', (chest, belly, rate) => send({ type: 'trace', chest, belly, rate }));
@@ -150,7 +166,7 @@ wss.on('connection', async (ws: WebSocket, req) => {
     send({ type: 'status', state: 'stopped' });
   };
 
-  ws.on('message', async (data, isBinary) => {
+  bind(async (data, isBinary) => {
     if (isBinary) {
       const buf = data as Buffer;
       if (buf.byteLength <= FRAME_HEADER_BYTES || buf.readUInt8(0) !== 1) return;
@@ -172,9 +188,8 @@ wss.on('connection', async (ws: WebSocket, req) => {
     } else if (msg.type === 'stop') {
       await finish();
     }
-  });
-  ws.on('close', () => void finish());
-});
+  }, finish);
+}
 
 server.listen(config.port, () => {
   const f = features();

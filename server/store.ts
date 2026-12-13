@@ -39,6 +39,11 @@ export async function listSessions() {
       id: s.id, title: s.title, createdAt: s.createdAt, source: s.source, simulated: !!s.simulated,
       durationSec: s.durationSec, ranOut: s.analysis?.stats.ranOutCount ?? null, breaths: s.analysis?.stats.breaths ?? null,
       supportScore: s.analysis?.stats.supportScore ?? null,
+      hasBreathing: s.analysis?.hasBreathing ?? false,
+      bellyShare: s.analysis?.stats.bellyShare ?? null,
+      meanPhraseSec: s.analysis?.stats.meanPhraseSec ?? null,
+      longestPhraseSec: s.analysis?.stats.longestPhraseSec ?? null,
+      catchBreaths: s.analysis?.stats.catchBreaths ?? null,
     });
   }
   return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));

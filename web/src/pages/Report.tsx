@@ -23,7 +23,13 @@ export function Report({ id }: { id: string }) {
       </div>
     );
   }
-  const a = s.analysis, c = s.coach, st = a.stats;
+  return <ReportView s={s} onDeleted={() => go('/sessions')} />;
+}
+
+/** The report itself, given a fully analysed session (also rendered in tests). */
+export function ReportView({ s, onDeleted }: { s: RawSession; onDeleted: () => void }) {
+  const id = s.id;
+  const a = s.analysis!, c = s.coach!, st = a.stats;
   let line: string | null = null;
   try { line = encouragement(st); } catch { line = null; }
   line ??= st.ranOutCount === 0 ? 'You had air for every line. Nice planning.' : `Here's where your air went, and where to breathe instead.`;
@@ -31,7 +37,7 @@ export function Report({ id }: { id: string }) {
   const remove = async () => {
     if (!confirm('Delete this session and its recording from this computer?')) return;
     await api.remove(id);
-    go('/sessions');
+    onDeleted();
   };
 
   return (
@@ -42,7 +48,8 @@ export function Report({ id }: { id: string }) {
           <h1>{s.title}</h1>
           <p className="muted" style={{ fontSize: 18, margin: '10px 0 0', maxWidth: 680 }}>{line}</p>
         </div>
-        <div style={{ display: 'flex', gap: 10 }}>
+        <div className="no-print" style={{ display: 'flex', gap: 10 }}>
+          <button className="btn btn-ghost" onClick={() => window.print()}>Print lyric sheet</button>
           <a className="btn btn-primary" href="#/setup">Sing again</a>
         </div>
       </div>

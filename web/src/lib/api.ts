@@ -12,6 +12,7 @@ async function j<T>(res: Response): Promise<T> {
 export interface SessionSummary {
   id: string; title: string; createdAt: string; source: string; simulated: boolean;
   durationSec: number; ranOut: number | null; breaths: number | null; supportScore: number | null;
+  hasBreathing: boolean; bellyShare: number | null; meanPhraseSec: number | null; longestPhraseSec: number | null; catchBreaths: number | null;
 }
 
 export const api = {
