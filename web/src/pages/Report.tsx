@@ -1,0 +1,100 @@
+import { useEffect, useState } from 'react';
+import type { RawSession } from '../../../shared/types';
+import { api } from '../lib/api';
+import { go } from '../lib/router';
+import { Loading } from '../components/Chrome';
+import { Timeline } from '../components/Timeline';
+import { LyricSheet } from '../components/LyricSheet';
+import { CoachChat, Drills } from '../components/Coach';
+import { encouragement } from '../yourCode/encouragement';
+
+export function Report({ id }: { id: string }) {
+  const [s, setS] = useState<RawSession | null>(null);
+  const [err, setErr] = useState('');
+  useEffect(() => { api.get(id).then(setS).catch((e) => setErr(e.message)); }, [id]);
+
+  if (err) return <div className="center"><div className="notice">{err}</div><a className="btn btn-ghost" href="#/">Home</a></div>;
+  if (!s) return <Loading>Loading your breath map…</Loading>;
+  if (!s.analysis || !s.coach) {
+    return (
+      <div className="center">
+        <p className="muted">This take hasn't been analysed yet.</p>
+        <button className="btn btn-primary" onClick={async () => setS(await api.analyze(id))}>Analyse it now</button>
+      </div>
+    );
+  }
+  const a = s.analysis, c = s.coach, st = a.stats;
+  let line: string | null = null;
+  try { line = encouragement(st); } catch { line = null; }
+  line ??= st.ranOutCount === 0 ? 'You had air for every line. Nice planning.' : `Here's where your air went, and where to breathe instead.`;
+
+  const remove = async () => {
+    if (!confirm('Delete this session and its recording from this computer?')) return;
+    await api.remove(id);
+    go('/sessions');
+  };
+
+  return (
+    <>
+      <div className="report-head">
+        <div>
+          <div className="eyebrow">{new Date(s.createdAt).toLocaleString()} {s.simulated ? '· simulated sample' : ''}</div>
+          <h1>{s.title}</h1>
+          <p className="muted" style={{ fontSize: 18, margin: '10px 0 0', maxWidth: 680 }}>{line}</p>
+        </div>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <a className="btn btn-primary" href="#/setup">Sing again</a>
+        </div>
+      </div>
+      {s.simulated && <div className="notice" style={{ marginBottom: 20 }}>This is a simulated session made to show how Breath Map works. The breathing and voice data are generated, not measured from a real singer.</div>}
+      {!a.hasBreathing && <div className="notice" style={{ marginBottom: 20 }}>No breathing data in this take (no Presage key, or the camera couldn't see your chest), so only phrases from the microphone are shown.</div>}
+
+      <div className="stats">
+        <div className="stat"><div className="v">{a.phrases.length}</div><div className="k">phrases sung</div></div>
+        <div className="stat"><div className="v">{st.breaths}</div><div className="k">breaths taken</div></div>
+        <div className="stat"><div className="v" style={{ color: st.ranOutCount ? 'var(--red)' : 'var(--belly)' }}>{st.ranOutCount}</div><div className="k">times you ran out</div></div>
+        <div className="stat"><div className="v" style={{ color: 'var(--belly)' }}>{Math.round(st.bellyShare * 100)}%</div><div className="k">breathing from the belly</div></div>
+        <div className="stat"><div className="v">{st.longestPhraseSec.toFixed(1)}s</div><div className="k">longest phrase</div></div>
+        <div className="stat"><div className="v" style={{ color: 'var(--gold)' }}>{st.supportScore ?? '–'}</div><div className="k">breath support score</div></div>
+      </div>
+
+      <div className="card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 8 }}>
+          <h3 style={{ fontSize: 22 }}>Your air, all song long</h3>
+          <div className="legend">
+            <span><span className="dot" style={{ background: 'var(--gold)' }} /> estimated air</span>
+            <span><span className="dot" style={{ background: 'var(--lilac)' }} /> phrase</span>
+            <span><span className="dot" style={{ background: 'var(--red)' }} /> ran out</span>
+            <span><span className="dot" style={{ background: 'var(--belly)' }} /> breath</span>
+          </div>
+        </div>
+        <Timeline a={a} duration={s.durationSec} />
+      </div>
+
+      <div className="grid-2" style={{ marginTop: 24, alignItems: 'start' }}>
+        <LyricSheet a={a} marks={c.marks} />
+        <div style={{ display: 'grid', gap: 16 }}>
+          <div className="card">
+            <div className="eyebrow">{c.by === 'agent' ? `AI coach · ${c.model}` : 'Coach (basic rules · add a Groq key for the AI coach)'}</div>
+            <p style={{ fontSize: 17, marginBottom: 8 }}>{c.summary}</p>
+            {c.focus.length > 0 && (
+              <>
+                <div className="lbl" style={{ marginTop: 12 }}>Next time, focus on</div>
+                <ul style={{ paddingLeft: 18, margin: '8px 0 0' }}>{c.focus.map((f, i) => <li key={i} style={{ marginBottom: 6 }}>{f}</li>)}</ul>
+              </>
+            )}
+            {c.usage && <div className="faint" style={{ fontFamily: 'var(--mono)', fontSize: 12, marginTop: 14 }}>{c.usage.inputTokens + c.usage.outputTokens} tokens{c.traceId ? ` · trace ${c.traceId.slice(0, 8)}` : ''}</div>}
+          </div>
+          <CoachChat sessionId={s.id} initial={s.chat ?? []} />
+        </div>
+      </div>
+
+      <div className="section-title"><h2>Your practice plan</h2><span className="muted">{c.drills.reduce((m, d) => m + d.minutes, 0)} minutes</span></div>
+      <Drills report={c} />
+
+      <div style={{ marginTop: 32, display: 'flex', gap: 10 }}>
+        <button className="btn btn-danger btn-sm" onClick={remove}>Delete this session</button>
+      </div>
+    </>
+  );
+}

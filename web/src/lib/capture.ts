@@ -1,0 +1,109 @@
+import type { LiveServerMsg, RmsPoint } from '../../../shared/types';
+import { FRAME_HEADER_BYTES } from '../../../shared/types';
+
+/**
+ * Live capture: camera frames → server (→ Presage SDK), microphone loudness → server,
+ * and a local audio recording for optional word timings. Video never leaves this
+ * computer: it only goes to the Breath Map server running on localhost.
+ */
+export interface CaptureHandle {
+  stop: () => Promise<Blob | null>;
+  stream: MediaStream;
+}
+
+const W = 480, H = 360, FPS = 24;
+
+export async function startCapture(sessionId: string, onMsg: (m: LiveServerMsg) => void, onLevel: (rms: number, t: number) => void): Promise<CaptureHandle> {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+  });
+
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const ws = new WebSocket(`${proto}://${location.host}/ws/live/${sessionId}`);
+  ws.binaryType = 'arraybuffer';
+  ws.onmessage = (e) => { if (typeof e.data === 'string') onMsg(JSON.parse(e.data)); };
+  await new Promise<void>((res, rej) => { ws.onopen = () => res(); ws.onerror = () => rej(new Error('Could not reach the Breath Map server')); });
+
+  const startedAtMs = Date.now();
+  const t0 = performance.now();
+  ws.send(JSON.stringify({ type: 'start', width: W, height: H, startedAtMs }));
+
+  // Video frames → RGBA → WebSocket (binary).
+  const video = document.createElement('video');
+  video.srcObject = new MediaStream(stream.getVideoTracks());
+  video.muted = true;
+  video.playsInline = true;
+  await video.play();
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  let lastTs = 0;
+  const frameTimer = window.setInterval(() => {
+    if (ws.readyState !== WebSocket.OPEN || ws.bufferedAmount > 3_000_000) return; // skip if the socket is backed up
+    ctx.drawImage(video, 0, 0, W, H);
+    const img = ctx.getImageData(0, 0, W, H);
+    const buf = new ArrayBuffer(FRAME_HEADER_BYTES + img.data.byteLength);
+    const dv = new DataView(buf);
+    const tsUs = Math.max(lastTs + 1, Math.round(startedAtMs * 1000 + (performance.now() - t0) * 1000));
+    lastTs = tsUs;
+    dv.setUint8(0, 1); dv.setUint32(1, W, true); dv.setUint32(5, H, true); dv.setFloat64(9, tsUs, true);
+    new Uint8Array(buf, FRAME_HEADER_BYTES).set(img.data);
+    ws.send(buf);
+  }, 1000 / FPS);
+
+  // Microphone loudness (RMS) at ~50 Hz, batched every 250 ms.
+  const ac = new AudioContext();
+  const src = ac.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
+  const an = ac.createAnalyser();
+  an.fftSize = 1024;
+  src.connect(an);
+  const samples = new Float32Array(an.fftSize);
+  let batch: RmsPoint[] = [];
+  const levelTimer = window.setInterval(() => {
+    an.getFloatTimeDomainData(samples);
+    let sum = 0;
+    for (const s of samples) sum += s * s;
+    const rms = Math.sqrt(sum / samples.length);
+    const t = (performance.now() - t0) / 1000;
+    batch.push({ t: +t.toFixed(3), rms: +rms.toFixed(4) });
+    onLevel(rms, t);
+  }, 20);
+  const flushTimer = window.setInterval(() => {
+    if (batch.length && ws.readyState === WebSocket.OPEN) { ws.send(JSON.stringify({ type: 'rms', points: batch })); batch = []; }
+  }, 250);
+
+  // Local audio recording (for Whisper word timings, if turned on).
+  let recorder: MediaRecorder | null = null;
+  const chunks: Blob[] = [];
+  try {
+    recorder = new MediaRecorder(new MediaStream(stream.getAudioTracks()));
+    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    recorder.start(1000);
+  } catch { recorder = null; }
+
+  const stop = async () => {
+    clearInterval(frameTimer); clearInterval(levelTimer); clearInterval(flushTimer);
+    if (batch.length && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'rms', points: batch }));
+    const audio = await new Promise<Blob | null>((res) => {
+      if (!recorder || recorder.state === 'inactive') return res(null);
+      recorder.onstop = () => res(new Blob(chunks, { type: recorder!.mimeType || 'audio/webm' }));
+      recorder.stop();
+    });
+    await new Promise<void>((res) => {
+      if (ws.readyState !== WebSocket.OPEN) return res();
+      const prev = ws.onmessage;
+      const timer = setTimeout(res, 8000);
+      ws.onmessage = (e) => {
+        prev?.call(ws, e);
+        if (typeof e.data === 'string' && JSON.parse(e.data).state === 'stopped') { clearTimeout(timer); res(); }
+      };
+      ws.send(JSON.stringify({ type: 'stop' }));
+    });
+    ws.close();
+    stream.getTracks().forEach((t) => t.stop());
+    await ac.close();
+    return audio;
+  };
+  return { stop, stream };
+}
