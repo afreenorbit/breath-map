@@ -1,0 +1,183 @@
+import express from 'express';
+import { createServer } from 'node:http';
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { WebSocketServer, type WebSocket } from 'ws';
+import * as Sentry from '@sentry/node';
+import { config, features } from './config.js';
+import { analyze } from './analysis/analyze.js';
+import { runCoachAgent, askCoach } from './coach/agent.js';
+import { ruleCoach } from './coach/fallback.js';
+import { makeSampleSession } from './demo/sample.js';
+import { PresageLive } from './presage/live.js';
+import { loadSdk } from './presage/sdk.js';
+import { transcribeWords } from './transcribe.js';
+import { deleteSession, listSessions, loadSession, newId, saveAudio, saveSession } from './store.js';
+import { FRAME_HEADER_BYTES, type Health, type LiveClientMsg, type LiveServerMsg, type RawSession } from '../shared/types.js';
+
+const app = express();
+app.use(express.json({ limit: '5mb' }));
+
+app.get('/api/health', async (_req, res) => {
+  const sdk = await loadSdk();
+  const body: Health = {
+    ok: true,
+    features: features(),
+    presageSdk: sdk.mod ? 'loaded' : /platform|arch|not supported|Cannot find/i.test(sdk.error ?? '') ? 'unsupported-platform' : 'missing',
+    model: config.groqModel,
+  };
+  res.json(body);
+});
+
+app.get('/api/sessions', async (_req, res) => res.json(await listSessions()));
+
+app.post('/api/sessions', async (req, res) => {
+  const { title, lyrics } = req.body ?? {};
+  const s: RawSession = {
+    id: newId(),
+    createdAt: new Date().toISOString(),
+    title: String(title || 'Untitled song').slice(0, 120),
+    lyrics: String(lyrics || '').slice(0, 8000),
+    source: 'live',
+    durationSec: 0,
+    chest: [], belly: [], breathingRate: [], rms: [],
+  };
+  await saveSession(s);
+  res.status(201).json(s);
+});
+
+app.get('/api/sessions/:id', async (req, res) => {
+  const s = await loadSession(req.params.id);
+  if (!s) return void res.status(404).json({ error: 'not found' });
+  res.json(s);
+});
+
+app.delete('/api/sessions/:id', async (req, res) => {
+  res.json({ deleted: await deleteSession(req.params.id) });
+});
+
+/** Recorded singing (webm/ogg/mp4), used only for word timings. Stays on this computer unless transcription is on. */
+app.post('/api/sessions/:id/audio', express.raw({ type: () => true, limit: '30mb' }), async (req, res) => {
+  const s = await loadSession(req.params.id);
+  if (!s) return void res.status(404).json({ error: 'not found' });
+  const type = String(req.headers['content-type'] || '');
+  const ext = type.includes('ogg') ? 'ogg' : type.includes('mp4') ? 'mp4' : 'webm';
+  const file = await saveAudio(s.id, req.body as Buffer, ext);
+  s.audioFile = path.basename(file);
+  await saveSession(s);
+  res.json({ ok: true, bytes: (req.body as Buffer).byteLength });
+});
+
+app.post('/api/sessions/:id/analyze', async (req, res) => {
+  const s = await loadSession(req.params.id);
+  if (!s) return void res.status(404).json({ error: 'not found' });
+  if (!s.words && s.audioFile && features().transcription) {
+    const audio = await readFile(fileURLToPath(new URL(`audio/${s.audioFile}`, config.dataDir)));
+    s.words = (await transcribeWords(audio, s.audioFile, s.lyrics)) ?? undefined;
+  }
+  s.analysis = analyze(s);
+  const useAgent = req.query.coach !== 'rules';
+  s.coach = useAgent ? await runCoachAgent(s.id, s.analysis) : ruleCoach(s.analysis);
+  await saveSession(s);
+  res.json(s);
+});
+
+app.post('/api/sessions/:id/chat', async (req, res) => {
+  const s = await loadSession(req.params.id);
+  if (!s?.analysis) return void res.status(404).json({ error: 'analyse the session first' });
+  const question = String(req.body?.question ?? '').trim();
+  if (!question) return void res.status(400).json({ error: 'empty question' });
+  s.chat ??= [];
+  const answer = await askCoach(s.id, s.analysis, s.coach, s.chat, question);
+  const at = new Date().toISOString();
+  s.chat.push({ role: 'user', text: question, at }, { role: 'coach', text: answer, at });
+  await saveSession(s);
+  res.json({ answer, chat: s.chat });
+});
+
+/** Creates the simulated sample session and runs the full pipeline on it. */
+app.post('/api/demo', async (req, res) => {
+  const s = makeSampleSession(newId());
+  s.analysis = analyze(s);
+  s.coach = req.query.coach === 'agent' && features().coachAgent ? await runCoachAgent(s.id, s.analysis) : ruleCoach(s.analysis);
+  await saveSession(s);
+  res.status(201).json(s);
+});
+
+// Serve the built web app (npm run build && npm start).
+const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+if (existsSync(dist)) {
+  app.use(express.static(dist));
+  app.get(/^(?!\/api|\/ws).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
+}
+
+if (config.sentryDsn) Sentry.setupExpressErrorHandler(app);
+app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error(err);
+  res.status(500).json({ error: err instanceof Error ? err.message : 'server error' });
+});
+
+const server = createServer(app);
+const wss = new WebSocketServer({ server, path: undefined });
+
+wss.on('connection', async (ws: WebSocket, req) => {
+  const m = /^\/ws\/live\/([a-zA-Z0-9-]+)/.exec(req.url ?? '');
+  const s = m ? await loadSession(m[1]) : null;
+  if (!s) { ws.close(1008, 'unknown session'); return; }
+  const send = (msg: LiveServerMsg) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(msg));
+  const live = new PresageLive();
+  live.on('trace', (chest, belly, rate) => send({ type: 'trace', chest, belly, rate }));
+  live.on('hint', (code, hint) => send({ type: 'hint', code, hint }));
+  live.on('error', (code, message, retryable) => send({ type: 'error', code, message, retryable }));
+  live.on('status', (state, message) => send({ type: 'status', state, message }));
+  let started = false;
+  let startedAtMs = 0;
+  const rms: RawSession['rms'] = [];
+
+  const finish = async () => {
+    if (!started) return;
+    started = false;
+    await live.stop();
+    s.chest = live.chest;
+    s.belly = live.belly;
+    s.breathingRate = live.rate;
+    s.hints = [...new Set(live.hints)].slice(0, 20);
+    s.rms = rms;
+    s.durationSec = Math.max((Date.now() - startedAtMs) / 1000, rms.at(-1)?.t ?? 0);
+    await saveSession(s);
+    send({ type: 'status', state: 'stopped' });
+  };
+
+  ws.on('message', async (data, isBinary) => {
+    if (isBinary) {
+      const buf = data as Buffer;
+      if (buf.byteLength <= FRAME_HEADER_BYTES || buf.readUInt8(0) !== 1) return;
+      const w = buf.readUInt32LE(1), h = buf.readUInt32LE(5), ts = buf.readDoubleLE(9);
+      const px = buf.subarray(FRAME_HEADER_BYTES);
+      if (px.byteLength !== w * h * 4) return;
+      live.pushFrame(px, w, h, ts);
+      return;
+    }
+    let msg: LiveClientMsg;
+    try { msg = JSON.parse(String(data)); } catch { return; }
+    if (msg.type === 'start' && !started) {
+      started = true;
+      startedAtMs = msg.startedAtMs;
+      send({ type: 'status', state: 'starting' });
+      await live.start(startedAtMs);
+    } else if (msg.type === 'rms') {
+      rms.push(...msg.points.filter((p) => Number.isFinite(p.t) && Number.isFinite(p.rms)));
+    } else if (msg.type === 'stop') {
+      await finish();
+    }
+  });
+  ws.on('close', () => void finish());
+});
+
+server.listen(config.port, () => {
+  const f = features();
+  console.log(`Breath Map server on http://localhost:${config.port}`);
+  console.log(`  Presage: ${f.presage ? 'key set' : 'no key (sample mode only)'} · Coach: ${f.coachAgent ? `Groq ${config.groqModel}` : 'rule-based'} · Sentry: ${f.sentry ? 'on' : 'off'}`);
+});
