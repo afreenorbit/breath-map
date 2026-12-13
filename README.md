@@ -1,0 +1,170 @@
+# Breath Map
+
+**See every breath you sing.** Sing to your laptop camera. Breath Map reads your chest and belly breathing from the video
+(Presage SmartSpectra), finds where you ran out of air, and pencils breath marks onto your lyrics, like a voice teacher would.
+An AI coach agent (Groq) goes through your take line by line and picks drills for what went wrong. Every coaching run is
+traced in Sentry: model calls, tool calls, token usage and errors.
+
+![How Breath Map works](docs/architecture.svg)
+
+> Breath Map is a singing practice tool, not a medical device. Breathing readings are estimates from video.
+
+## What's in it
+
+| Page | What it does |
+| --- | --- |
+| Home `#/` | What Breath Map is, an example marked-up lyric sheet, one click to open a sample report |
+| Sing `#/setup` → `#/live/<id>` | Paste lyrics, give consent, then sing: live chest/belly ribbon, positioning hints, loudness |
+| Report `#/report/<id>` | Air-left timeline, lyric sheet with breath marks, stats, coach summary, follow-up chat, practice plan, print, delete |
+| Breath trainer `#/practice` | Microphone-only hiss timer with a noise-floor calibration, steadiness score and a 5-second target ladder |
+| Progress `#/progress` | Run-outs, longest and average phrase, belly share and catch breaths charted across takes |
+| How it works `#/how` | The pipeline, the coach agent's tools and the Sentry trace shape, for judges and curious singers |
+| Impact `#/impact` | Who it helps, before/after, and what we don't claim |
+| Consent and data `#/privacy` | Exactly where camera, audio, lyrics and traces go, and how to delete them |
+
+## Quick start
+
+Needs **Node 20+**. Presage's SDK runs on Apple Silicon Macs, Linux x64/arm64 and Windows x64.
+
+```bash
+npm install
+cp .env.example .env      # then fill in the keys below
+npm run dev               # server on :8787, web app on http://localhost:5173
+```
+
+Production-style: `npm run build && npm start`, then open http://localhost:8787.
+
+Everything works without keys in a reduced mode, so you can look around first:
+the **sample song** on the home page is a simulated take (clearly labelled), the breath trainer needs only a microphone,
+and without a Groq key the coach falls back to built-in rules.
+
+### Keys (all go in `.env`, never in code)
+
+| Variable | Where to get it | What it turns on | Without it |
+| --- | --- | --- | --- |
+| `PRESAGE_API_KEY` | Presage developer portal (linked from the Presage challenge page) | Chest and belly breathing from the camera | Phrases from the microphone only |
+| `GROQ_API_KEY` | https://console.groq.com/keys | AI coach agent, follow-up chat, Whisper word timing | Rule-based coach, syllable-based word timing |
+| `SENTRY_DSN` | Sentry → your project → Settings → Client Keys (DSN) | Traces of every coaching run | No tracing |
+
+Optional: `GROQ_MODEL` (default `openai/gpt-oss-120b`), `GROQ_WHISPER_MODEL`, `TRANSCRIBE_AUDIO=false` to keep audio
+on your computer, `SENTRY_RECORD_AI_IO=false` to keep prompt text out of Sentry, `PRESAGE_TELEMETRY` (off by default), `PORT`.
+
+## Check everything works with your keys (one command)
+
+```bash
+npm run check -- --fetch     # first time: also downloads one URSing song to test Presage on (a few minutes)
+npm run check                # after that
+npm run check -- --video my-take.mp4   # or use your own 30-60 s clip of you singing
+npm run check -- --skip-presage        # don't spend Presage credits
+```
+
+It runs each real step and prints `PASS`, `FAIL`, `WARN` or `SKIP` with the error:
+
+1. Node version and ffmpeg
+2. Presage SDK loads on this computer
+3. Presage reads chest and belly breathing from the video
+4. Breaths line up with the silent gaps in the singer's vocal track (needs the URSing vocal file)
+5. Groq answers, and Groq Whisper returns word timings
+6. The AI coach agent coaches the sample song with its tools and places breath marks
+7. Sentry receives the agent trace (it prints the trace id to search for in Sentry → Traces or Insights → AI → Agents)
+8. The app server starts and serves a report
+
+Key values are never printed: they are masked even inside error messages. The output is also saved to `e2e-report.txt`,
+so you can paste it back when something fails.
+
+## Tests
+
+```bash
+npm test          # 39 tests (3 wait for your LaunchHacks code): analysis, coach rules, agent loop, live WebSocket, every page rendered, the check script
+npm run typecheck
+```
+
+The agent tests run the real server against a scripted stand-in for Groq and a stand-in Sentry endpoint, and check that the
+Sentry envelopes contain `gen_ai.invoke_agent`, `gen_ai.execute_tool` spans with arguments and results, a failed tool call,
+token usage, and Sentry's automatic Groq chat span, and that no key ever appears in them.
+
+## Testing on real singers: the URSing dataset
+
+The [URSing dataset](https://doi.org/10.5281/zenodo.6404999) (University of Rochester, CC BY 4.0) has videos of singers with
+isolated vocal tracks. The zip is 16.8 GB, so the fetch script reads only the files you ask for:
+
+```bash
+npm run ursing:list                          # list songs
+npm run ursing:fetch -- --first              # the first song that has a video and a vocal track
+npm run ursing:check -- --dir scripts/ursing/clips/<song>   # Presage breaths vs. gaps in the vocal track
+npm run ursing:check -- --dir scripts/ursing/clips/<song> --save-session   # open the result as a report
+```
+
+`--save-traces out.json` keeps Presage's output and `--traces out.json` reuses it, so you only spend credits once.
+
+## Screenshots
+
+Screenshots go in `docs/screenshots/`. To take them (needs a browser, so run it on your laptop):
+
+```bash
+npm run build && npm start                 # terminal 1
+npx playwright install chromium            # once
+npm run screenshots                        # terminal 2: home, how it works, impact, setup, report, trainer, progress, sessions, privacy, live, mobile report
+```
+
+| | |
+| --- | --- |
+| ![Home](docs/screenshots/home.png) | ![Report](docs/screenshots/report.png) |
+| ![Live](docs/screenshots/live.png) | ![Breath trainer](docs/screenshots/breath-trainer.png) |
+| ![How it works](docs/screenshots/how-it-works.png) | ![Progress](docs/screenshots/progress.png) |
+
+## How it works (short version)
+
+1. **Video → breathing.** The browser streams 480×360 frames at 24 fps over a WebSocket to the local server, which feeds the
+   Presage SmartSpectra Node SDK. Presage returns an upper (chest) and lower (belly) breathing trace and a rate.
+2. **Microphone → phrases.** Loudness at 50 Hz, a threshold between noise floor and loud singing, short gaps merged.
+3. **Breaths.** Traces resampled to 10 Hz and detrended; each trace's sign is checked against the singing; inhales found
+   with hysteresis; quick or shallow ones are catch breaths. An air-left curve marks phrases that ran out.
+4. **Words.** Groq Whisper word timings matched to your lyrics, or syllable spreading without it.
+5. **Coach agent.** Groq (`openai/gpt-oss-120b`) in a tool loop of up to 8 rounds with six tools
+   (`get_overview`, `find_problem_spots`, `get_line_detail`, `place_breath_mark`, `prescribe_drill`, `finish`). Marks are
+   validated against the real words. On model errors it retries with a fallback model, then falls back to rules.
+6. **Sentry.** One `gen_ai.invoke_agent` span per run, `gen_ai.execute_tool` per tool call with arguments, results and errors,
+   Groq chat spans with tokens, and the session id as the conversation id so follow-up chat joins the same thread.
+
+Code map: `server/presage` (SDK, live and file), `server/analysis` (signal, phrases, breath, align, analyze),
+`server/coach` (agent, tools, context, drills, fallback), `server/instrument.ts` (Sentry), `web/src` (React app),
+`scripts/e2e.ts` (the check), `scripts/ursing` (dataset tools), `test/`.
+
+## Consent and data handling
+
+- The camera and microphone turn on only after the consent step for each take, and off when you press Stop.
+- Video frames go only to the Breath Map server on the computer running it, which passes them to the Presage SDK.
+  Video is never saved. Presage's SDK talks to Presage's servers to check the API key and usage; its optional telemetry is off.
+- The AI coach (Groq) receives breathing numbers and your lyrics, never video. If word timing is on, the audio recording is
+  sent to Groq Whisper. Set `TRANSCRIBE_AUDIO=false` to keep audio local.
+- Sentry (if configured) receives the coach's steps: prompts, tool calls, token counts. No audio or video.
+  `SENTRY_RECORD_AI_IO=false` keeps prompt and response text out.
+- Sessions are JSON files in `data/sessions`, audio in `data/audio`. Each report has a Delete button that removes both.
+- No accounts and no analytics. Not a medical device; readings are estimates.
+
+## LaunchHacks V: the parts you write
+
+LaunchHacks needs code written during the event. These are left as clearly marked stubs (search for `YOUR CODE`),
+and the app works around them until they're filled in:
+
+| File | What to write |
+| --- | --- |
+| `server/analysis/yourCode.ts` → `breathSupportScore()` | The 0–100 breath support score shown on the report and on Progress |
+| `server/analysis/yourCode.ts` → `pickWarmup()` | Which warm-up the coach puts first, from the problems found |
+| `web/src/yourCode/encouragement.ts` → `encouragement()` | The line at the top of each report |
+| `test/yourCode.test.ts` | Remove `{ skip: true }` and make the tests pass |
+
+## AI tools used
+
+- **Claude (Anthropic)** helped write the scaffolding, analysis, coach agent, tests and docs of this project.
+- **Groq**: `openai/gpt-oss-120b` runs the coach agent and chat; `whisper-large-v3-turbo` times the sung words.
+- **Presage SmartSpectra**: breathing from video.
+
+## Credits
+
+- URSing dataset: University of Rochester Multi-Modal Singing Dataset, Zenodo, DOI 10.5281/zenodo.6404999, CC BY 4.0.
+- "Amazing Grace" lyrics (John Newton, 1779) are in the public domain.
+- Fonts: Fraunces, Inter and JetBrains Mono (SIL Open Font License), self-hosted via Fontsource.
+
+See [docs/judging.md](docs/judging.md) for how Breath Map maps to each hackathon's criteria.

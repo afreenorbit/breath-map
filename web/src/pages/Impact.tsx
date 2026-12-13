@@ -79,6 +79,19 @@ export function Impact() {
         </ul>
       </section>
 
+      <section className="split">
+        <div>
+          <div className="eyebrow">Where this could go</div>
+          <h2>From one singer to a whole choir.</h2>
+        </div>
+        <ul className="ticks">
+          <li>Voice teachers assign breath marks as homework, and see each student's report after practice.</li>
+          <li>Choir directors share one marked score; every singer checks their own breathing against it.</li>
+          <li>Music schools and exam boards use it for practice between lessons.</li>
+          <li>A phone version, since every singer already has a camera in their pocket.</li>
+        </ul>
+      </section>
+
       <section className="card honest">
         <div className="eyebrow">What we don't claim</div>
         <p>Breath Map is a practice tool, not a medical device. It doesn't diagnose anything about your voice or lungs, and the

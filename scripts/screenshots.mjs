@@ -22,6 +22,7 @@ const shots = [
   ['impact', '#/impact', true],
   ['sing-setup', '#/setup', false],
   ['report', `#/report/${demo.id}`, true],
+  ['breath-trainer', '#/practice', false],
   ['progress', '#/progress', false],
   ['sessions', '#/sessions', false],
   ['privacy', '#/privacy', false],
