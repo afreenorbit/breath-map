@@ -146,6 +146,22 @@ test('audio upload, list and delete', async () => {
   assert.equal((await fetch(`${app.base}/api/sessions/${demo.body.id}`)).status, 404);
 });
 
+test('teacher handout: one HTML file with marks and plan, no scripts, refused before analysis', async () => {
+  const demo = await j('/api/demo', { method: 'POST' });
+  const r = await fetch(`${app.base}/api/sessions/${demo.body.id}/export.html`);
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-disposition') ?? '', /attachment; filename="breath-map-amazing-grace[^"]*\.html"/);
+  assert.match(r.headers.get('content-security-policy') ?? '', /default-src 'none'/);
+  const html = await r.text();
+  assert.match(html, /Lyric sheet with breath marks/);
+  assert.match(html, /class="mk"/);
+  assert.match(html, /Practice plan/);
+  assert.match(html, /simulated sample take/);
+  assert.doesNotMatch(html, /<script|\/api\//);
+  const fresh = await j('/api/sessions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: 'x', lyrics: 'a b' }) });
+  assert.equal((await fetch(`${app.base}/api/sessions/${fresh.body.id}/export.html`)).status, 409);
+});
+
 test('recorded video: sound gives phrases and a playable recording, then a full report', async () => {
   const { spawnSync } = await import('node:child_process');
   const { mkdtempSync, readFileSync } = await import('node:fs');

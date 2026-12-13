@@ -16,7 +16,7 @@ traced in Sentry: model calls, tool calls, token usage and errors.
 | Home `#/` | A 3D breathing hero (three.js: belly fills, sound rises as you sing; flat fallback without WebGL), an example marked-up lyric sheet, one click to open a sample report |
 | Sing `#/setup` → `#/live/<id>` | Paste lyrics, give consent, then sing: settle countdown, live chest/belly ribbon, live belly-share meter, breathing-signal status, positioning hints |
 | Recorded video (from Sing) | Or upload a video you already recorded (up to 3 min): its sound and breathing are read on your computer, then the video is deleted |
-| Report `#/report/<id>` | Air-left timeline and a 3D air landscape you can turn (playhead follows replay), lyric sheet with breath marks, replay with the current word lit up, stats, coach summary, follow-up chat, practice plan, print, delete |
+| Report `#/report/<id>` | Air-left timeline and a 3D air landscape you can turn (playhead follows replay), lyric sheet with breath marks, replay with the current word lit up, stats, coach summary, follow-up chat, practice plan, print, "Send to your teacher" (one self-contained HTML handout with the marked lyrics, air chart and plan, no video or audio), compare with another take, delete |
 | Practise a line `#/drill/<id>/<line>` | Sing one line into the mic: a pace guide walks the words, it hears where you breathed and scores you against the coach's marks (placement, steady tone, fading out), with your tries per line |
 | Breath trainer `#/practice` | Microphone-only hiss timer with a noise-floor calibration, steadiness score and a 5-second target ladder |
 | Progress `#/progress` | Run-outs, longest and average phrase, belly share and catch breaths charted across takes |
@@ -79,7 +79,7 @@ so you can paste it back when something fails.
 ## Tests
 
 ```bash
-npm test          # 66 tests (3 wait for your LaunchHacks code): analysis, heart rate, take comparison, coach rules, agent loop and run records, live WebSocket, practise-a-line scoring, 3D geometry, every page rendered, the check script
+npm test          # 68 tests (3 wait for your LaunchHacks code): analysis, heart rate, take comparison, teacher handout, coach rules, agent loop and run records, live WebSocket, practise-a-line scoring, 3D geometry, every page rendered, the check script
 npm run typecheck
 ```
 

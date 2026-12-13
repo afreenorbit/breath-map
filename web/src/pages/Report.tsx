@@ -69,6 +69,7 @@ export function ReportView({ s, onDeleted }: { s: RawSession; onDeleted: () => v
         <div className="no-print" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           <CompareWith id={id} title={s.title} />
           <button className="btn btn-ghost" onClick={() => window.print()}>Print lyric sheet</button>
+          <a className="btn btn-ghost" href={`/api/sessions/${id}/export.html`} download title="One HTML file with your marked lyrics, air chart and plan. No video or audio.">Send to your teacher</a>
           <a className="btn btn-ghost" href={`#/drill/${id}`}>Practise a line</a>
           <a className="btn btn-primary" href="#/setup">Sing again</a>
         </div>

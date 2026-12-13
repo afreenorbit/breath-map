@@ -17,6 +17,7 @@ import { tmpdir } from 'node:os';
 import { audioPath, deleteSession, listAgentRuns, listSessions, loadSession, newId, saveAudio, saveSession } from './store.js';
 import { summarizeRuns } from './coach/runs.js';
 import { FRAME_HEADER_BYTES, type Health, type LiveClientMsg, type LiveServerMsg, type RawSession } from '../shared/types.js';
+import { exportHtml, exportFileName } from './export.js';
 
 const app = express();
 app.use(express.json({ limit: '5mb' }));
@@ -95,6 +96,17 @@ app.post('/api/sessions/:id/video', express.raw({ type: () => true, limit: '400m
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+/** One self-contained HTML file for a singing teacher: marked lyrics, air chart, plan. No video or audio. */
+app.get('/api/sessions/:id/export.html', async (req, res) => {
+  const s = await loadSession(req.params.id);
+  if (!s) return void res.status(404).json({ error: 'not found' });
+  if (!s.analysis) return void res.status(409).json({ error: 'analyse this take first' });
+  res.type('html');
+  res.setHeader('content-disposition', `attachment; filename="${exportFileName(s)}"`);
+  res.setHeader('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'; img-src data:");
+  res.send(exportHtml(s));
 });
 
 /** Plays the take back on the report (local only). */
