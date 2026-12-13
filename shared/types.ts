@@ -1,0 +1,141 @@
+// Types shared by the server and the web app.
+
+/** One sample of the chest (upper) or belly (lower) breathing trace. t = seconds from session start. */
+export interface TracePoint { t: number; v: number }
+
+/** Loudness envelope sample from the microphone. rms is 0..1. */
+export interface RmsPoint { t: number; rms: number }
+
+export interface WordStamp { word: string; start: number; end: number }
+
+export interface RawSession {
+  id: string;
+  createdAt: string;
+  title: string;
+  lyrics: string;
+  source: 'live' | 'sample' | 'file';
+  simulated?: boolean;
+  durationSec: number;
+  chest: TracePoint[];
+  belly: TracePoint[];
+  breathingRate: { t: number; bpm: number; confidence: number }[];
+  rms: RmsPoint[];
+  words?: WordStamp[];
+  audioFile?: string;
+  hints?: string[];
+  analysis?: Analysis;
+  coach?: CoachReport;
+  chat?: ChatTurn[];
+}
+
+export interface Inhale {
+  start: number;      // trough time (s)
+  peak: number;       // peak time (s)
+  depth: number;      // 0..~1.5, relative to the session's breathing range
+  chestShare: number; // 0..1, share of the rise that came from the chest trace
+  catchBreath: boolean;
+  inGap: boolean;     // happened while the singer was silent
+}
+
+export interface Phrase {
+  index: number;
+  start: number;
+  end: number;
+  lineIndex: number | null;
+  text: string;
+  meanLoudness: number;
+  airAtStart: number; // 0..1 estimated air in the lungs
+  airAtEnd: number;   // 0..1
+  ranOut: boolean;
+  ranOutReason?: string;
+  inhaleBefore: number | null; // index into inhales
+}
+
+export interface LyricLine {
+  index: number;
+  text: string;
+  syllables: number;
+  start: number | null;
+  end: number | null;
+  phraseIndexes: number[];
+  words: { text: string; start: number | null; end: number | null }[];
+}
+
+export interface Analysis {
+  version: 1;
+  orientationFlipped: boolean;
+  inhales: Inhale[];
+  phrases: Phrase[];
+  lines: LyricLine[];
+  stats: {
+    singingSec: number;
+    breaths: number;
+    meanPhraseSec: number;
+    longestPhraseSec: number;
+    ranOutCount: number;
+    catchBreaths: number;
+    bellyShare: number; // 0..1 average share of breathing from the belly
+    breathsPerMinute: number | null;
+    supportScore: number | null; // from yourCode.ts, null until written
+  };
+  alignment: 'words' | 'syllables' | 'none';
+  /** 10 Hz curves for drawing: chest/belly motion and estimated air, all scaled 0..1-ish. */
+  curve: { t: number; chest: number; belly: number; air: number }[];
+}
+
+export type MarkKind = 'kept' | 'move' | 'add' | 'ran_out';
+
+export interface BreathMark {
+  lineIndex: number;
+  /** Insert the mark after this many words of the line (0 = before the first word). */
+  afterWord: number;
+  kind: MarkKind;
+  note: string;
+}
+
+export interface Drill {
+  id: string;
+  name: string;
+  minutes: number;
+  why: string;
+  steps: string[];
+}
+
+export interface CoachReport {
+  by: 'agent' | 'rules';
+  model?: string;
+  summary: string;
+  marks: BreathMark[];
+  drills: Drill[];
+  focus: string[];
+  warmup?: string;
+  encouragement?: string;
+  generatedAt: string;
+  traceId?: string;
+  usage?: { inputTokens: number; outputTokens: number };
+}
+
+export interface ChatTurn { role: 'user' | 'coach'; text: string; at: string }
+
+export interface Health {
+  ok: true;
+  features: { presage: boolean; coachAgent: boolean; transcription: boolean; sentry: boolean };
+  presageSdk: 'loaded' | 'missing' | 'unsupported-platform';
+  model: string;
+}
+
+/** Messages the server pushes over the live WebSocket. */
+export type LiveServerMsg =
+  | { type: 'status'; state: 'starting' | 'running' | 'stopped' | 'error' | 'no-key' | 'no-sdk'; message?: string }
+  | { type: 'trace'; chest: TracePoint[]; belly: TracePoint[]; rate?: number }
+  | { type: 'hint'; code: number; hint: string }
+  | { type: 'error'; code: number; message: string; retryable: boolean };
+
+/** JSON messages the browser sends over the live WebSocket (video frames go as binary). */
+export type LiveClientMsg =
+  | { type: 'start'; width: number; height: number; startedAtMs: number }
+  | { type: 'rms'; points: RmsPoint[] }
+  | { type: 'stop' };
+
+/** Binary frame header: u8 type(=1) | u32 width | u32 height | f64 timestampUs | RGBA bytes. Little-endian. */
+export const FRAME_HEADER_BYTES = 1 + 4 + 4 + 8;
