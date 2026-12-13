@@ -51,7 +51,7 @@ and without a Groq key the coach falls back to built-in rules.
 | `SENTRY_DSN` | Sentry → your project → Settings → Client Keys (DSN) | Traces of every coaching run | No tracing |
 
 Optional: `GROQ_MODEL` (default `openai/gpt-oss-120b`), `GROQ_PRICE_IN` and `GROQ_PRICE_OUT` (US$ per million tokens, for cost estimates on other models), `GROQ_WHISPER_MODEL`, `TRANSCRIBE_AUDIO=false` to keep audio
-on your computer, `SENTRY_RECORD_AI_IO=false` to keep prompt text out of Sentry, `PRESAGE_TELEMETRY` (off by default), `PRESAGE_PULSE=true` to also read heart rate from the camera and show how your nerves settle over a take (off by default, practice only), `PORT`.
+on your computer, `SENTRY_RECORD_AI_IO=false` to keep prompt text out of Sentry, `SENTRY_TRACE_URL` (open any trace in Sentry, copy its address and put `{trace}` where the trace id was; reports and the Agent runs page then link straight to each run's trace), `PRESAGE_TELEMETRY` (off by default), `PRESAGE_PULSE=true` to also read heart rate from the camera and show how your nerves settle over a take (off by default, practice only), `PORT`.
 
 ## Check everything works with your keys (one command)
 
@@ -79,7 +79,7 @@ so you can paste it back when something fails.
 ## Tests
 
 ```bash
-npm test          # 68 tests (3 wait for your LaunchHacks code): analysis, heart rate, take comparison, teacher handout, coach rules, agent loop and run records, live WebSocket, practise-a-line scoring, 3D geometry, every page rendered, the check script
+npm test          # 69 tests (3 wait for your LaunchHacks code): analysis, heart rate, take comparison, teacher handout, coach rules, agent loop and run records, live WebSocket, practise-a-line scoring, 3D geometry, every page rendered, the check script
 npm run typecheck
 ```
 

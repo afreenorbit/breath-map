@@ -18,7 +18,7 @@ before(async () => {
     GROQ_API_KEY: 'test-key-not-real',
     GROQ_BASE_URL: `http://127.0.0.1:${groq.port}`,
     GROQ_MODEL: 'fake-model',
-    GROQ_PRICE_IN: '0.33', GROQ_PRICE_OUT: '0.71',
+    GROQ_PRICE_IN: '0.33', GROQ_PRICE_OUT: '0.71', SENTRY_TRACE_URL: 'https://example.sentry.io/traces/{trace}/',
     TRANSCRIBE_AUDIO: 'false',
     SENTRY_DSN: `http://publickey@127.0.0.1:${sentry.port}/1`,
   });
@@ -58,7 +58,10 @@ test('agent coach: tool loop runs, bad tool input is survived, marks and drills 
   assert.equal(run.inputTokens, 480);
   assert.equal(run.costUsd, Math.round(((480 * 0.33 + 120 * 0.71) / 1e6) * 1e6) / 1e6);
   const runs = await j('/api/agent-runs');
-  assert.ok(runs.body.rows.some((r: { traceId: string }) => r.traceId === body.coach.traceId));
+  const row = runs.body.rows.find((r: { traceId: string }) => r.traceId === body.coach.traceId);
+  assert.ok(row);
+  assert.equal(row.traceUrl, `https://example.sentry.io/traces/${body.coach.traceId}/`);
+  assert.equal((await j('/api/health')).body.traceUrl, 'https://example.sentry.io/traces/{trace}/');
   assert.ok(runs.body.summary.runs >= 1);
   assert.ok(runs.body.summary.toolErrorRate > 0);
   // Tool results went back to the model, including the error for line 99.

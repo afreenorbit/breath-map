@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
 import * as Sentry from '@sentry/node';
-import { config, features } from './config.js';
+import { traceUrl, config, features } from './config.js';
 import { askCoach } from './coach/agent.js';
 import { makeSampleSession } from './demo/sample.js';
 import { PresageLive } from './presage/live.js';
@@ -29,6 +29,7 @@ app.get('/api/health', async (_req, res) => {
     features: features(),
     presageSdk: sdk.mod ? 'loaded' : /platform|arch|not supported|Cannot find/i.test(sdk.error ?? '') ? 'unsupported-platform' : 'missing',
     model: config.groqModel,
+    ...(config.sentryTraceUrl ? { traceUrl: config.sentryTraceUrl } : {}),
   };
   res.json(body);
 });
@@ -36,7 +37,7 @@ app.get('/api/health', async (_req, res) => {
 app.get('/api/sessions', async (_req, res) => res.json(await listSessions()));
 app.get('/api/agent-runs', async (_req, res) => {
   const rows = await listAgentRuns();
-  res.json({ summary: summarizeRuns(rows), rows });
+  res.json({ summary: summarizeRuns(rows), rows: rows.map((r) => ({ ...r, traceUrl: traceUrl(r.traceId) })) });
 });
 
 app.post('/api/sessions', async (req, res) => {

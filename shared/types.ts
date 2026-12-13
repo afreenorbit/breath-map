@@ -159,6 +159,8 @@ export interface Health {
   features: { presage: boolean; coachAgent: boolean; transcription: boolean; sentry: boolean };
   presageSdk: 'loaded' | 'missing' | 'unsupported-platform';
   model: string;
+  /** Set when SENTRY_TRACE_URL is: a link template with {trace} in it. */
+  traceUrl?: string;
 }
 
 /** Messages the server pushes over the live WebSocket. */

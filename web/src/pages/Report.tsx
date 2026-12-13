@@ -36,6 +36,8 @@ export function ReportView({ s, onDeleted }: { s: RawSession; onDeleted: () => v
   const audioRef = useRef<HTMLAudioElement>(null);
   const [now, setNow] = useState<number | null>(null);
   const [view3d, setView3d] = useState(false);
+  const [traceTpl, setTraceTpl] = useState<string | undefined>();
+  useEffect(() => { api.health().then((h) => setTraceTpl(h.traceUrl)).catch(() => undefined); }, []);
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
@@ -122,7 +124,7 @@ export function ReportView({ s, onDeleted }: { s: RawSession; onDeleted: () => v
                 <ul style={{ paddingLeft: 18, margin: '8px 0 0' }}>{c.focus.map((f, i) => <li key={i} style={{ marginBottom: 6 }}>{f}</li>)}</ul>
               </>
             )}
-            {c.usage && <div className="faint" style={{ fontFamily: 'var(--mono)', fontSize: 12, marginTop: 14 }}>{c.usage.inputTokens + c.usage.outputTokens} tokens{c.traceId ? ` · trace ${c.traceId.slice(0, 8)}` : ''}</div>}
+            {c.usage && <div className="faint" style={{ fontFamily: 'var(--mono)', fontSize: 12, marginTop: 14 }}>{c.usage.inputTokens + c.usage.outputTokens} tokens{c.traceId ? ` · trace ${c.traceId.slice(0, 8)}` : ''}{c.traceId && traceTpl && /^[0-9a-f]{32}$/i.test(c.traceId) && <> · <a href={traceTpl.replace('{trace}', c.traceId)} target="_blank" rel="noreferrer">open in Sentry ↗</a></>} · <a href="#/agent">how it ran</a></div>}
           </div>
           {a.heart && <HeartCard h={a.heart} duration={s.durationSec} />}
           <CoachChat sessionId={s.id} initial={s.chat ?? []} />

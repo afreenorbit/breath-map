@@ -18,6 +18,8 @@ export const config = {
   whisperModel: process.env.GROQ_WHISPER_MODEL?.trim() || 'whisper-large-v3-turbo',
   transcribeAudio: bool(process.env.TRANSCRIBE_AUDIO, true),
   sentryDsn: process.env.SENTRY_DSN?.trim() || '',
+  /** Optional: the address of any trace in your Sentry with its trace id replaced by {trace}, to link runs to their traces. */
+  sentryTraceUrl: traceTemplate(process.env.SENTRY_TRACE_URL),
   /** Where sessions and recordings are saved (default ./data). */
   dataDir: process.env.DATA_DIR ? pathToFileURL(path.resolve(process.env.DATA_DIR) + path.sep) : new URL('../data/', import.meta.url),
 };
@@ -28,3 +30,11 @@ export const features = () => ({
   transcription: Boolean(config.groqApiKey) && config.transcribeAudio,
   sentry: Boolean(config.sentryDsn),
 });
+
+/** Only https addresses with a {trace} placeholder are used; anything else is ignored. */
+export function traceTemplate(v: string | undefined): string {
+  const t = v?.trim() ?? '';
+  try { return t.includes('{trace}') && new URL(t.replace('{trace}', 'x')).protocol === 'https:' ? t : ''; } catch { return ''; }
+}
+export const traceUrl = (traceId: string | undefined) =>
+  traceId && config.sentryTraceUrl && /^[0-9a-f]{32}$/i.test(traceId) ? config.sentryTraceUrl.replace('{trace}', traceId) : undefined;

@@ -49,7 +49,7 @@ explained"**, **"Originality and creativity"**. Ties go to the post with the mos
 | Criterion | How Breath Map aims for the top score |
 | --- | --- |
 | Meaningful use of Sentry Agent Tracing | One trace per take: `breath_map.analyze_take` > Whisper, breath analysis, `invoke_agent breath_coach` > a `chat` span per Groq call (tokens) > an `execute_tool` span per tool call (arguments, result, error status). Outcome, tool errors, model fallback and estimated cost are attributes on the agent span. Live takes get their own span. The traces are used to debug real failure paths, not just shown. |
-| How clearly the traces are explained | The How it works page draws the span tree; the **Agent runs** page (`#/agent`) turns the same runs into time, tokens, cost and failed tool calls, with each run's trace id to search in Sentry; `docs/sentry-post.md` is a draft write-up in the order the rules ask for. |
+| How clearly the traces are explained | The How it works page draws the span tree; the **Agent runs** page (`#/agent`) turns the same runs into time, tokens, cost and failed tool calls, with each run's trace id and, once `SENTRY_TRACE_URL` is set, a link straight to that trace (also on every report); `docs/sentry-post.md` is a draft write-up in the order the rules ask for. |
 | Originality and creativity | An agent whose tools read real breathing data and write onto a lyric sheet; it can't coach without asking for the data first, so every mark is backed by a visible tool call. |
 
 Submission checklist (their list):

@@ -91,7 +91,7 @@ export function AgentRunsView({ data }: { data: AgentRunsData }) {
                         <span><b>{r.run.rounds}</b> model calls</span>
                         <span><b>{r.run.tools.length}</b> tool calls</span>
                         <span>{r.run.inputTokens.toLocaleString()} in · {r.run.outputTokens.toLocaleString()} out</span>
-                        {r.traceId && <span>Trace <code className="copyable" title="Click to copy" onClick={() => navigator.clipboard?.writeText(r.traceId!)}>{r.traceId}</code></span>}
+                        {r.traceId && <span>Trace <code className="copyable" title="Click to copy" onClick={() => navigator.clipboard?.writeText(r.traceId!)}>{r.traceId}</code>{r.traceUrl && <> · <a href={r.traceUrl} target="_blank" rel="noreferrer">Open in Sentry ↗</a></>}</span>}
                         <a href={`#/report/${r.sessionId}`}>Open the take</a>
                       </div>
                       {r.run.error && <div className="notice" style={{ margin: '10px 0' }}>{r.run.error}</div>}

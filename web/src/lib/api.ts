@@ -15,7 +15,7 @@ export interface SessionSummary {
   hasBreathing: boolean; bellyShare: number | null; meanPhraseSec: number | null; longestPhraseSec: number | null; catchBreaths: number | null;
 }
 
-export interface RunRow { sessionId: string; title: string; createdAt: string; simulated: boolean; traceId?: string; run: AgentRun }
+export interface RunRow { sessionId: string; title: string; createdAt: string; simulated: boolean; traceId?: string; traceUrl?: string; run: AgentRun }
 export interface RunSummary {
   runs: number; medianLatencyMs: number | null; p95LatencyMs: number | null; meanTokens: number | null; totalCostUsd: number | null;
   toolCalls: number; toolErrorRate: number | null; fallbacks: number; failed: number;
