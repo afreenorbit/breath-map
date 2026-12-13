@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { config } from '../config.js';
-import { loadSdk, readBreathing } from './sdk.js';
+import { loadSdk, readBreathing, requestedMetrics } from './sdk.js';
 import type { TracePoint } from '../../shared/types.js';
 
 export interface LiveEvents {
@@ -23,6 +23,8 @@ export class PresageLive extends EventEmitter {
   readonly chest: TracePoint[] = [];
   readonly belly: TracePoint[] = [];
   readonly rate: { t: number; bpm: number; confidence: number }[] = [];
+  readonly pulse: { t: number; bpm: number; confidence: number }[] = [];
+  private lastPulse = -Infinity;
   readonly hints: string[] = [];
   framesSent = 0;
   framesFailed = 0;
@@ -38,7 +40,7 @@ export class PresageLive extends EventEmitter {
     PresageLive.busy = true;
     const sdk = new mod.SmartSpectraSDK({
       apiKey: config.presageApiKey,
-      requestedMetrics: [...mod.breathingMetrics],
+      requestedMetrics: requestedMetrics(mod, config.presagePulse),
       enableTelemetry: config.presageTelemetry,
     });
     this.sdk = sdk;
@@ -54,6 +56,7 @@ export class PresageLive extends EventEmitter {
         this.belly.push(...b);
         const r = d.rate[d.rate.length - 1];
         if (r) this.rate.push({ t: r.tsUs / 1e6 - this.originSec, bpm: r.bpm, confidence: r.confidence });
+        for (const p of d.pulse) if (p.tsUs > this.lastPulse) { this.lastPulse = p.tsUs; this.pulse.push({ t: p.tsUs / 1e6 - this.originSec, bpm: p.bpm, confidence: p.confidence }); }
         if (c.length || b.length) this.emit('trace', c, b, r?.bpm);
       } catch (err) {
         console.warn('[presage] could not decode metrics', err);

@@ -2,6 +2,7 @@ const rows: [string, string, string][] = [
   ['Camera video', 'The Breath Map server on the computer you run it on, which passes frames to the Presage SDK.', 'Not saved. Only the breathing numbers are kept.'],
   ['A video you upload', 'The local server, which reads its sound with ffmpeg and its breathing with the Presage SDK.', 'Deleted as soon as it has been read. Its sound is kept for replay until you delete the session.'],
   ['Presage SDK', 'Presage\'s servers, to check your API key and usage. Optional telemetry is off unless you set PRESAGE_TELEMETRY=true.', 'Per Presage\'s own terms.'],
+  ['Heart rate (only if you turn it on)', 'Read by the Presage SDK from the same camera frames when PRESAGE_PULSE=true. Off by default.', 'In the session file as one number a second, until you delete it. Shown for practice only, never as a medical reading.'],
   ['Microphone loudness', 'The local server, as 50 numbers a second.', 'In the session file, until you delete it.'],
   ['Audio recording', 'The local server. If word timing is on, also Groq Whisper, to time the words.', 'In data/audio until you delete the session. Turn off with TRANSCRIBE_AUDIO=false.'],
   ['Lyrics and breath numbers', 'Groq, for the AI coach.', 'In the session file, until you delete it.'],

@@ -143,6 +143,14 @@ export function makeSampleSession(id: string, seed = 7): RawSession {
     rms.push({ t: +time.toFixed(3), rms: +Math.max(0, v).toFixed(4) });
   }
 
+  // 4) Heart rate, once a second: nerves at the start that settle, a small climb on the fading phrases.
+  const pulse: { t: number; bpm: number; confidence: number }[] = [];
+  for (let time = 1; time <= duration; time += 1) {
+    const settle = 14 * Math.exp(-time / 20);
+    const seg = segs.find((x) => time >= x.s - 2 && time < x.e + 2 && x.kind === 'sing' && x.p?.fade);
+    pulse.push({ t: time, bpm: +(80 + settle + (seg ? 7 : 0) + noise(1.5)).toFixed(1), confidence: time < 3 ? 25 : 70 + Math.round(noise(10)) });
+  }
+
   return {
     id,
     createdAt: new Date().toISOString(),
@@ -156,5 +164,6 @@ export function makeSampleSession(id: string, seed = 7): RawSession {
     breathingRate: [],
     rms,
     words,
+    pulse,
   };
 }

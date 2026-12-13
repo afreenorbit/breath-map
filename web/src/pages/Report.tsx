@@ -8,6 +8,7 @@ import { AirLandscape } from '../components/AirLandscape';
 import { LyricSheet } from '../components/LyricSheet';
 import { CoachChat, Drills } from '../components/Coach';
 import { encouragement } from '../yourCode/encouragement';
+import { HeartCard } from '../components/HeartCard';
 
 export function Report({ id }: { id: string }) {
   const [s, setS] = useState<RawSession | null>(null);
@@ -120,6 +121,7 @@ export function ReportView({ s, onDeleted }: { s: RawSession; onDeleted: () => v
             )}
             {c.usage && <div className="faint" style={{ fontFamily: 'var(--mono)', fontSize: 12, marginTop: 14 }}>{c.usage.inputTokens + c.usage.outputTokens} tokens{c.traceId ? ` · trace ${c.traceId.slice(0, 8)}` : ''}</div>}
           </div>
+          {a.heart && <HeartCard h={a.heart} duration={s.durationSec} />}
           <CoachChat sessionId={s.id} initial={s.chat ?? []} />
         </div>
       </div>

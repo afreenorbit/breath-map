@@ -19,6 +19,7 @@ import Groq from 'groq-sdk';
 import { config } from '../server/config.js';
 import { loadSdk } from '../server/presage/sdk.js';
 import { runPresageOnFile } from '../server/presage/file.js';
+import { heartSummary } from '../server/analysis/heart.js';
 import { rmsFromFile, evaluate } from '../server/eval/clipCheck.js';
 import { makeSampleSession } from '../server/demo/sample.js';
 import { analyze } from '../server/analysis/analyze.js';
@@ -79,6 +80,7 @@ async function main() {
   }
   const clip = findClip();
   let traces: { chest: { t: number; v: number }[]; belly: { t: number; v: number }[]; epoch: boolean } | null = null;
+  let pulseRun: { t: number; bpm: number; confidence: number }[] | undefined;
   if (opt['skip-presage']) record('Presage reads breathing from a video', 'SKIP', '--skip-presage');
   else if (!config.presageApiKey) record('Presage reads breathing from a video', 'FAIL', 'PRESAGE_API_KEY is missing in .env');
   else if (sdkOk !== 'PASS') record('Presage reads breathing from a video', 'SKIP', 'SDK did not load');
@@ -88,12 +90,18 @@ async function main() {
       const t0 = Date.now();
       const r = await runPresageOnFile(clip.video!, { maxDurationMs: 60_000 });
       traces = { chest: r.chest, belly: r.belly, epoch: r.epochTimestamps };
+      pulseRun = r.pulse;
       const info = `${r.chest.length} chest + ${r.belly.length} belly samples in ${((Date.now() - t0) / 1000).toFixed(0)}s` +
         (r.errors.length ? ` · errors: ${r.errors.slice(0, 2).join(' | ')}` : '') +
         (r.hints.length ? ` · hints: ${[...new Set(r.hints)].slice(0, 2).join(' | ')}` : '');
       return r.chest.length + r.belly.length >= 20 ? ['PASS', info] : ['FAIL', info];
     });
   }
+  if (!config.presagePulse) record('Presage heart rate (optional)', 'SKIP', 'off; set PRESAGE_PULSE=true in .env to try it');
+  else if (pulseRun) await step('Presage heart rate (optional)', async () => {
+    const h = heartSummary(pulseRun!, [], Math.max(1, ...pulseRun!.map((p) => p.t)));
+    return h ? ['PASS', `${h.readings} stable readings, about ${h.startBpm} → ${h.endBpm} bpm`] : ['WARN', `${pulseRun!.length} readings, too few stable ones (good light on your face helps)`];
+  });
   if (traces && clip.vocal) {
     await step('Breaths line up with the gaps in the singing', async () => {
       const rms = await rmsFromFile(clip.vocal!, 50);

@@ -19,6 +19,8 @@ export interface RawSession {
   chest: TracePoint[];
   belly: TracePoint[];
   breathingRate: { t: number; bpm: number; confidence: number }[];
+  /** Heart rate from Presage, only when PRESAGE_PULSE=true. */
+  pulse?: { t: number; bpm: number; confidence: number }[];
   rms: RmsPoint[];
   words?: WordStamp[];
   audioFile?: string;
@@ -61,6 +63,21 @@ export interface LyricLine {
   words: { text: string; start: number | null; end: number | null }[];
 }
 
+export interface HeartSummary {
+  readings: number;
+  stableShare: number;
+  startBpm: number;
+  endBpm: number;
+  meanBpm: number;
+  peakBpm: number;
+  peakAt: number;
+  singingBpm: number | null;
+  /** Median around the phrases where you ran out vs everywhere else (null when too few readings). */
+  ranOutBpm: number | null;
+  otherBpm: number | null;
+  series: { t: number; bpm: number }[];
+}
+
 export interface Analysis {
   version: 1;
   /** False when there was no Presage breathing data (no key, or camera couldn't see the chest). */
@@ -81,6 +98,8 @@ export interface Analysis {
     supportScore: number | null; // from yourCode.ts, null until written
   };
   alignment: 'words' | 'syllables' | 'none';
+  /** Only when Presage heart rate was on (PRESAGE_PULSE=true) and stable enough. */
+  heart?: HeartSummary;
   /** 10 Hz curves for drawing: chest/belly motion and estimated air, all scaled 0..1-ish. */
   curve: { t: number; chest: number; belly: number; air: number }[];
 }

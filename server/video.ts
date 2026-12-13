@@ -48,6 +48,7 @@ export async function loadVideoIntoSession(s: RawSession, videoPath: string) {
         const offset = r.epochTimestamps ? evaluate(r.chest, r.belly, rms, { searchOffset: true }).score.offsetSec ?? 0 : 0;
         chest = r.chest.map((p) => ({ t: p.t + offset, v: p.v }));
         belly = r.belly.map((p) => ({ t: p.t + offset, v: p.v }));
+        if (r.pulse.length) s.pulse = r.pulse.map((p) => ({ ...p, t: p.t + offset }));
         span.setAttribute('breath_map.clock_offset_sec', offset);
       } catch (err) {
         s.hints.push(`Breathing could not be read from this video: ${err instanceof Error ? err.message : String(err)}`);

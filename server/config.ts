@@ -9,6 +9,8 @@ export const config = {
   port: Number(process.env.PORT ?? 8787),
   presageApiKey: process.env.PRESAGE_API_KEY?.trim() || '',
   presageTelemetry: bool(process.env.PRESAGE_TELEMETRY, false),
+  /** Also ask Presage for heart rate (cardio metrics). Off by default: not every Presage plan includes it. */
+  presagePulse: bool(process.env.PRESAGE_PULSE, false),
   groqApiKey: process.env.GROQ_API_KEY?.trim() || '',
   /** Only for tests or proxies; leave unset to use Groq's API. */
   groqBaseUrl: process.env.GROQ_BASE_URL?.trim() || undefined,

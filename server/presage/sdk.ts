@@ -23,10 +23,16 @@ export async function loadSdk() {
 export const toNum = (x: unknown): number =>
   typeof x === 'number' ? x : x && typeof (x as any).toNumber === 'function' ? (x as any).toNumber() : Number(x);
 
+/** The metric codes to request: breathing always, heart rate when PRESAGE_PULSE=true. */
+export function requestedMetrics(mod: SdkModule, pulse: boolean): number[] {
+  return [...mod.breathingMetrics, ...(pulse ? [mod.MetricType?.PULSE_RATE ?? 15] : [])];
+}
+
 export interface DecodedBreathing {
   chest: { tsUs: number; v: number }[];
   belly: { tsUs: number; v: number }[];
   rate: { tsUs: number; bpm: number; confidence: number }[];
+  pulse: { tsUs: number; bpm: number; confidence: number }[];
 }
 
 /** Pulls the breathing traces out of one decoded Metrics message. */
@@ -39,5 +45,7 @@ export function readBreathing(messages: any, buf: Buffer): DecodedBreathing {
     chest: pts(b.upperTrace),
     belly: pts(b.lowerTrace),
     rate: (b.rate ?? []).map((p: any) => ({ tsUs: toNum(p.timestamp), bpm: Number(p.value), confidence: Number(p.confidence ?? 0) })),
+    pulse: (m?.cardio?.pulseRate ?? []).map((p: any) => ({ tsUs: toNum(p.timestamp), bpm: Number(p.value), confidence: Number(p.confidence ?? 0) }))
+      .filter((p: { bpm: number }) => Number.isFinite(p.bpm) && p.bpm > 0),
   };
 }

@@ -196,6 +196,7 @@ function setupLive(ws: WebSocket, s: RawSession, bind: (h: (data: unknown, isBin
     s.chest = live.chest;
     s.belly = live.belly;
     s.breathingRate = live.rate;
+    if (live.pulse.length) s.pulse = live.pulse;
     s.hints = [...new Set(live.hints)].slice(0, 20);
     s.rms = rms;
     s.durationSec = Math.max((Date.now() - startedAtMs) / 1000, rms.at(-1)?.t ?? 0);

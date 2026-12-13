@@ -95,6 +95,7 @@ export function runTool(name: string, args: Args, a: Analysis, draft: CoachDraft
       return {
         stats: a.stats,
         alignment: a.alignment,
+        ...(a.heart ? { heart: { startBpm: a.heart.startBpm, endBpm: a.heart.endBpm, meanBpm: a.heart.meanBpm, peakBpm: a.heart.peakBpm, peakAt: a.heart.peakAt, nearRanOutBpm: a.heart.ranOutBpm, elsewhereBpm: a.heart.otherBpm, note: 'Camera heart rate for practice only. Mention nerves only if it clearly settles or climbs; never give medical advice.' } } : {}),
         lines: a.lines.map((l) => {
           const ph = l.phraseIndexes.map((i) => a.phrases[i]);
           return {

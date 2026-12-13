@@ -50,7 +50,7 @@ and without a Groq key the coach falls back to built-in rules.
 | `SENTRY_DSN` | Sentry → your project → Settings → Client Keys (DSN) | Traces of every coaching run | No tracing |
 
 Optional: `GROQ_MODEL` (default `openai/gpt-oss-120b`), `GROQ_PRICE_IN` and `GROQ_PRICE_OUT` (US$ per million tokens, for cost estimates on other models), `GROQ_WHISPER_MODEL`, `TRANSCRIBE_AUDIO=false` to keep audio
-on your computer, `SENTRY_RECORD_AI_IO=false` to keep prompt text out of Sentry, `PRESAGE_TELEMETRY` (off by default), `PORT`.
+on your computer, `SENTRY_RECORD_AI_IO=false` to keep prompt text out of Sentry, `PRESAGE_TELEMETRY` (off by default), `PRESAGE_PULSE=true` to also read heart rate from the camera and show how your nerves settle over a take (off by default, practice only), `PORT`.
 
 ## Check everything works with your keys (one command)
 

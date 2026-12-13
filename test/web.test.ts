@@ -56,6 +56,8 @@ test('report view renders the sample take: stats, lyric marks, drills, simulated
   assert.match(html, /Print lyric sheet/);
   assert.match(html, /See it in 3D/);
   assert.match(html, /Practise a line/);
+  assert.match(html, /Your heart while you sang/);
+  assert.match(html, /not a medical reading/);
   for (const d of s.coach.drills) assert.ok(html.includes(d.name), `drill ${d.name}`);
 });
 

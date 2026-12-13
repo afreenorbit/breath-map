@@ -4,6 +4,7 @@ import { findPhrases, loudnessGrid, PHRASE_DT } from './phrases.js';
 import { alignLyrics, parseLyrics } from './align.js';
 import { mean } from './signal.js';
 import { breathSupportScore } from './yourCode.js';
+import { heartSummary } from './heart.js';
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
@@ -81,6 +82,7 @@ export function analyze(session: RawSession): Analysis {
     console.warn('[yourCode] breathSupportScore threw:', err);
   }
 
+  const heart = heartSummary(session.pulse, phrases, duration);
   const range = sig.hi - sig.lo || 1;
   const curve = sig.volume.map((_, i) => ({
     t: r2(i * sig.dt),
@@ -99,5 +101,6 @@ export function analyze(session: RawSession): Analysis {
     lines,
     stats: { ...base, supportScore },
     alignment,
+    ...(heart ? { heart } : {}),
   };
 }
