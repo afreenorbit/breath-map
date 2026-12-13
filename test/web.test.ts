@@ -22,7 +22,7 @@ const { App } = await import(appPath);
 const { ReportView } = await import(reportPath);
 
 const pages: [string, RegExp[]][] = [
-  ['#/', [/See every/, /Try the sample song/, /Breath trainer/, /pencilled in/]],
+  ['#/', [/See every/, /orb-wrap/, /Try the sample song/, /Breath trainer/, /pencilled in/]],
   ['#/how', [/marked-up/, /place_breath_mark/, /gen_ai\.invoke_agent/, /URSing/]],
   ['#/impact', [/nobody can see/, /Who it.*s for/, /not a medical device/]],
   ['#/practice', [/How long can you/, /Start the trainer/]],
@@ -54,6 +54,8 @@ test('report view renders the sample take: stats, lyric marks, drills, simulated
   assert.match(html, /class="mark (kept|add|move|ran_out)/);
   assert.match(html, /Your practice plan/);
   assert.match(html, /Print lyric sheet/);
+  assert.match(html, /See it in 3D/);
+  assert.match(html, /Practise a line/);
   for (const d of s.coach.drills) assert.ok(html.includes(d.name), `drill ${d.name}`);
 });
 

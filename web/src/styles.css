@@ -352,3 +352,25 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .drill-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
 .drill-table th, .drill-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
 .drill-table th { color: var(--faint); font-weight: 500; }
+
+/* ---------- 3D hero ---------- */
+.scene3d { position: relative; aspect-ratio: 1; max-width: 520px; width: 100%; margin: 0 auto; }
+.scene3d::before { content: ''; position: absolute; inset: 12%; border-radius: 50%; background: radial-gradient(circle, rgba(61, 219, 180, .22), rgba(169, 139, 255, .12) 45%, transparent 70%); filter: blur(30px); }
+.scene3d-canvas { position: absolute; inset: -6%; }
+.scene3d.flat .scene3d-canvas { pointer-events: none; }
+.scene3d-canvas canvas { display: block; }
+.scene3d-label { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); display: grid; justify-items: center; gap: 8px; font: 12px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+.scene3d-label span { transition: opacity .4s; height: 0; overflow: visible; }
+.scene3d-label .in { color: var(--belly); }
+.scene3d-label .out { color: var(--gold); }
+.scene3d-label[data-phase='in'] .out, .scene3d-label[data-phase='out'] .in { opacity: 0; }
+.scene3d-label .scene3d-meter { margin-top: 16px; width: 160px; height: 4px; border-radius: 9px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.scene3d-label .scene3d-meter > div { height: 100%; width: calc(var(--fill, 0) * 100%); background: linear-gradient(90deg, var(--belly), var(--gold)); }
+
+/* ---------- 3D air landscape ---------- */
+.landscape { position: relative; height: 380px; margin-top: 12px; border-radius: 18px; overflow: hidden; background: radial-gradient(120% 90% at 50% 0%, rgba(169, 139, 255, .14), transparent 60%), rgba(0, 0, 0, .18); border: 1px solid var(--line); }
+.landscape-canvas { position: absolute; inset: 0; cursor: grab; }
+.landscape-canvas:active { cursor: grabbing; }
+.landscape-msg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); gap: 8px; }
+.landscape-hint { position: absolute; left: 14px; bottom: 12px; font: 12px var(--mono); color: var(--faint); background: rgba(20, 15, 31, .7); padding: 6px 10px; border-radius: 10px; }
+@media print { .landscape { display: none; } }

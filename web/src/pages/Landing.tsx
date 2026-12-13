@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BreathOrb } from '../components/BreathOrb';
+import { BreathScene } from '../components/BreathScene';
 import { api } from '../lib/api';
 import { go } from '../lib/router';
 
@@ -27,7 +27,7 @@ export function Landing() {
           </div>
           {err && <p className="notice" style={{ marginTop: 16 }}>Couldn't load the sample: {err}. Is the server running?</p>}
         </div>
-        <BreathOrb />
+        <BreathScene />
       </section>
 
       <section className="masonry">

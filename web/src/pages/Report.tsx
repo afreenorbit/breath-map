@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { go } from '../lib/router';
 import { Loading } from '../components/Chrome';
 import { Timeline } from '../components/Timeline';
+import { AirLandscape } from '../components/AirLandscape';
 import { LyricSheet } from '../components/LyricSheet';
 import { CoachChat, Drills } from '../components/Coach';
 import { encouragement } from '../yourCode/encouragement';
@@ -32,6 +33,7 @@ export function ReportView({ s, onDeleted }: { s: RawSession; onDeleted: () => v
   const a = s.analysis!, c = s.coach!, st = a.stats;
   const audioRef = useRef<HTMLAudioElement>(null);
   const [now, setNow] = useState<number | null>(null);
+  const [view3d, setView3d] = useState(false);
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
@@ -91,6 +93,10 @@ export function ReportView({ s, onDeleted }: { s: RawSession; onDeleted: () => v
           </div>
         </div>
         <Timeline a={a} duration={s.durationSec} now={now} onSeek={s.audioFile ? seek : undefined} />
+        <div className="no-print" style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
+          <button className="chip" aria-pressed={view3d} onClick={() => setView3d((v) => !v)}>{view3d ? 'Hide the 3D view' : 'See it in 3D'}</button>
+        </div>
+        {view3d && <AirLandscape a={a} duration={s.durationSec} now={now} />}
         {s.audioFile && (
           <div className="replay">
             <span className="eyebrow">Replay your take</span>
