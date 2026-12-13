@@ -1,19 +1,16 @@
 import express from 'express';
 import { createServer } from 'node:http';
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
 import * as Sentry from '@sentry/node';
 import { config, features } from './config.js';
-import { analyze } from './analysis/analyze.js';
-import { runCoachAgent, askCoach } from './coach/agent.js';
-import { ruleCoach } from './coach/fallback.js';
+import { askCoach } from './coach/agent.js';
 import { makeSampleSession } from './demo/sample.js';
 import { PresageLive } from './presage/live.js';
 import { loadSdk } from './presage/sdk.js';
-import { transcribeWords } from './transcribe.js';
+import { analyzeTake } from './pipeline.js';
 import { deleteSession, listSessions, loadSession, newId, saveAudio, saveSession } from './store.js';
 import { FRAME_HEADER_BYTES, type Health, type LiveClientMsg, type LiveServerMsg, type RawSession } from '../shared/types.js';
 
@@ -73,13 +70,7 @@ app.post('/api/sessions/:id/audio', express.raw({ type: () => true, limit: '30mb
 app.post('/api/sessions/:id/analyze', async (req, res) => {
   const s = await loadSession(req.params.id);
   if (!s) return void res.status(404).json({ error: 'not found' });
-  if (!s.words && s.audioFile && features().transcription) {
-    const audio = await readFile(fileURLToPath(new URL(`audio/${s.audioFile}`, config.dataDir)));
-    s.words = (await transcribeWords(audio, s.audioFile, s.lyrics)) ?? undefined;
-  }
-  s.analysis = analyze(s);
-  const useAgent = req.query.coach !== 'rules';
-  s.coach = useAgent ? await runCoachAgent(s.id, s.analysis) : ruleCoach(s.analysis);
+  await analyzeTake(s, { agent: req.query.coach !== 'rules' });
   await saveSession(s);
   res.json(s);
 });
@@ -100,8 +91,7 @@ app.post('/api/sessions/:id/chat', async (req, res) => {
 /** Creates the simulated sample session and runs the full pipeline on it. */
 app.post('/api/demo', async (req, res) => {
   const s = makeSampleSession(newId());
-  s.analysis = analyze(s);
-  s.coach = req.query.coach === 'agent' && features().coachAgent ? await runCoachAgent(s.id, s.analysis) : ruleCoach(s.analysis);
+  await analyzeTake(s, { agent: req.query.coach === 'agent' && features().coachAgent });
   await saveSession(s);
   res.status(201).json(s);
 });
@@ -152,10 +142,17 @@ function setupLive(ws: WebSocket, s: RawSession, bind: (h: (data: unknown, isBin
   let startedAtMs = 0;
   const rms: RawSession['rms'] = [];
 
+  let takeSpan: ReturnType<typeof Sentry.startInactiveSpan> | undefined;
   const finish = async () => {
     if (!started) return;
     started = false;
     await live.stop();
+    takeSpan?.setAttributes({
+      'breath_map.frames_sent': live.framesSent, 'breath_map.frames_failed': live.framesFailed,
+      'breath_map.chest_samples': live.chest.length, 'breath_map.belly_samples': live.belly.length,
+      'breath_map.loudness_samples': rms.length, 'breath_map.presage_hints': new Set(live.hints).size,
+    });
+    takeSpan?.end();
     s.chest = live.chest;
     s.belly = live.belly;
     s.breathingRate = live.rate;
@@ -182,6 +179,7 @@ function setupLive(ws: WebSocket, s: RawSession, bind: (h: (data: unknown, isBin
       started = true;
       startedAtMs = msg.startedAtMs;
       send({ type: 'status', state: 'starting' });
+      takeSpan = Sentry.startInactiveSpan({ name: 'live take', op: 'breath_map.live_take', forceTransaction: true, attributes: { 'breath_map.session_id': s.id } });
       await live.start(startedAtMs);
     } else if (msg.type === 'rms') {
       rms.push(...msg.points.filter((p) => Number.isFinite(p.t) && Number.isFinite(p.rms)));

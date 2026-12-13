@@ -38,7 +38,7 @@ something a singer acts on (breath marks on lyrics). The URSing clip check shows
 | Judged on | Where |
 | --- | --- |
 | Meaningful use of Sentry | Every coaching run is traced; failed tool calls and model fallbacks show up as span errors, so you can debug why a singer got a bad mark |
-| Trace clarity: model calls, tool calls, token usage | `gen_ai.invoke_agent` root span; `gen_ai.execute_tool` per tool with arguments and results; Groq chat spans with tokens; session id as conversation id (`server/coach/agent.ts`, `server/instrument.ts`) |
+| Trace clarity: model calls, tool calls, token usage | One trace per take (`breath_map.analyze_take` > Whisper, breath analysis, agent); `gen_ai.invoke_agent` span; `gen_ai.execute_tool` per tool with arguments and results; Groq chat spans with tokens; session id as conversation id (`server/coach/agent.ts`, `server/instrument.ts`) |
 | Originality | An agent whose tools read real breathing data and write onto a lyric sheet |
 
 For the post: screenshot the trace waterfall and the AI Agents view in Sentry after `npm run check`; the check prints the

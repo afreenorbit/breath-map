@@ -79,13 +79,16 @@ export function How() {
         <div>
           <div className="eyebrow">Observability</div>
           <h2>Every coaching run is a Sentry trace.</h2>
-          <p className="muted">With a Sentry DSN set, each run becomes one <code>gen_ai.invoke_agent</code> span with a child span per model
+          <p className="muted">With a Sentry DSN set, analysing a take is one trace: <code>breath_map.analyze_take</code> holds the Whisper step, the
+            breath analysis (with signal-quality attributes such as samples, run-outs and belly share), and the coach. Each coaching run is a <code>gen_ai.invoke_agent</code> span with a child span per model
             call and per tool call (<code>gen_ai.execute_tool</code>). You see the arguments the model chose, what the tool returned, failed
             tool calls, the model used and tokens in and out. The session id is the conversation id, so follow-up chat lands in the same thread.</p>
         </div>
         <div className="trace-mock" aria-label="Example trace">
           {[
-            ['invoke_agent breath-coach', 0, 100, 'var(--lilac)'],
+            ['analyze_take', 0, 100, 'var(--paper)'],
+            ['breath_analysis', 0, 3, 'var(--chest)'],
+            ['invoke_agent breath-coach', 4, 96, 'var(--lilac)'],
             ['chat openai/gpt-oss-120b', 2, 22, 'var(--gold)'],
             ['execute_tool get_overview', 25, 4, 'var(--belly)'],
             ['execute_tool find_problem_spots', 30, 4, 'var(--belly)'],
@@ -96,7 +99,7 @@ export function How() {
             ['execute_tool finish', 95, 3, 'var(--belly)'],
           ].map(([label, left, width, color], i) => (
             <div key={i} className="trace-row">
-              <span className="trace-label" style={{ paddingLeft: i ? 14 : 0 }}>{label}</span>
+              <span className="trace-label" style={{ paddingLeft: i === 0 ? 0 : i <= 2 ? 12 : 24 }}>{label}</span>
               <span className="trace-track"><span className="trace-bar" style={{ left: `${left}%`, width: `${width}%`, background: color as string }} /></span>
             </div>
           ))}

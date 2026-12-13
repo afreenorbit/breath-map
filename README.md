@@ -124,7 +124,9 @@ npm run screenshots                        # terminal 2: home, how it works, imp
 5. **Coach agent.** Groq (`openai/gpt-oss-120b`) in a tool loop of up to 8 rounds with six tools
    (`get_overview`, `find_problem_spots`, `get_line_detail`, `place_breath_mark`, `prescribe_drill`, `finish`). Marks are
    validated against the real words. On model errors it retries with a fallback model, then falls back to rules.
-6. **Sentry.** One `gen_ai.invoke_agent` span per run, `gen_ai.execute_tool` per tool call with arguments, results and errors,
+6. **Sentry.** Analysing a take is one trace: `breath_map.analyze_take` → `breath_map.transcribe`, `breath_map.breath_analysis`
+   (samples, phrases, run-outs, belly share as attributes) and the coach. Each live take is a `breath_map.live_take` span with
+   frames sent and samples received. The coach is one `gen_ai.invoke_agent` span per run, `gen_ai.execute_tool` per tool call with arguments, results and errors,
    Groq chat spans with tokens, and the session id as the conversation id so follow-up chat joins the same thread.
 
 Code map: `server/presage` (SDK, live and file), `server/analysis` (signal, phrases, breath, align, analyze),

@@ -24,6 +24,8 @@ export class PresageLive extends EventEmitter {
   readonly belly: TracePoint[] = [];
   readonly rate: { t: number; bpm: number; confidence: number }[] = [];
   readonly hints: string[] = [];
+  framesSent = 0;
+  framesFailed = 0;
   private static busy = false;
 
   async start(originMs: number) {
@@ -76,7 +78,9 @@ export class PresageLive extends EventEmitter {
     this.lastFrameTs = ts;
     try {
       this.sdk.sendFrame(rgba, width, height, width * 4, 2 /* PixelFormat.kRGBA */, ts);
+      this.framesSent++;
     } catch (err) {
+      this.framesFailed++;
       console.warn('[presage] sendFrame failed', err);
     }
   }

@@ -98,6 +98,25 @@ test('live session over WebSocket: loudness is saved, no Presage key is reported
   assert.equal(an.body.analysis.hasBreathing, false);
 });
 
+test('analysing a take is one Sentry trace: analyze_take > breath_analysis (with signal attributes) > invoke_agent', async () => {
+  const demo = await j('/api/demo', { method: 'POST' });
+  const before = sentry.seen.length;
+  const an = await j(`/api/sessions/${demo.body.id}/analyze`, { method: 'POST' });
+  assert.equal(an.body.coach.by, 'agent');
+  const traceId = an.body.coach.traceId as string;
+  let bodies = '';
+  for (let i = 0; i < 50; i++) {
+    bodies = sentry.seen.slice(before).map((r) => r.body).join('\n');
+    if (bodies.includes(traceId) && bodies.includes('breath_map.analyze_take')) break;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  assert.ok(bodies.includes('breath_map.analyze_take'), 'root span');
+  assert.ok(bodies.includes('breath_map.breath_analysis'), 'analysis span');
+  assert.ok(bodies.includes('breath_map.ran_out'), 'analysis attributes');
+  assert.ok(bodies.includes(traceId), 'agent span shares the take trace');
+  assert.ok(!bodies.includes('test-key-not-real'));
+});
+
 test('audio upload, list and delete', async () => {
   const demo = await j('/api/demo', { method: 'POST' });
   const up = await j(`/api/sessions/${demo.body.id}/audio`, { method: 'POST', headers: { 'content-type': 'audio/webm' }, body: new Uint8Array([1, 2, 3]) });
