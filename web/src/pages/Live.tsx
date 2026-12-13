@@ -19,17 +19,22 @@ export function Live({ id }: { id: string }) {
   const [now, setNow] = useState(0);
   const [rate, setRate] = useState<number | null>(null);
   const [err, setErr] = useState('');
+  const [saved, setSaved] = useState(false);
+  const [lastTraceAt, setLastTraceAt] = useState(0);
+  const [clock, setClock] = useState(Date.now());
   const handle = useRef<CaptureHandle | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => { api.get(id).then(setSession).catch((e) => setErr(e.message)); }, [id]);
   useEffect(() => () => { void handle.current?.stop(); }, []);
+  useEffect(() => { if (phase !== 'recording') return; const t = setInterval(() => setClock(Date.now()), 500); return () => clearInterval(t); }, [phase]);
 
   const onMsg = (m: LiveServerMsg) => {
     if (m.type === 'trace') {
       setChest((c) => [...c, ...m.chest].slice(-1500));
       setBelly((b) => [...b, ...m.belly].slice(-1500));
       if (m.rate) setRate(Math.round(m.rate));
+      if (m.chest.length || m.belly.length) setLastTraceAt(Date.now());
     } else if (m.type === 'hint') {
       setHint(m.hint);
     } else if (m.type === 'status') {
@@ -63,6 +68,7 @@ export function Live({ id }: { id: string }) {
     try {
       const audio = await handle.current.stop();
       handle.current = null;
+      setSaved(true);
       if (audio && audio.size > 0) await api.uploadAudio(id, audio).catch(() => undefined);
       await api.analyze(id);
       go(`/report/${id}`);
@@ -75,6 +81,9 @@ export function Live({ id }: { id: string }) {
   if (!session && !err) return <Loading>Getting your session…</Loading>;
   if (phase === 'saving') return <Loading>Reading your breaths and asking the coach…</Loading>;
   const mm = `${Math.floor(now / 60)}:${String(Math.floor(now % 60)).padStart(2, '0')}`;
+  const settling = phase === 'recording' && now < 4;
+  const signal = phase !== 'recording' ? null : !lastTraceAt ? 'waiting' : clock - lastTraceAt < 3000 ? 'good' : 'lost';
+  const share = bellyShareNow(chest, belly);
 
   return (
     <div style={{ marginTop: 16 }}>
@@ -87,12 +96,18 @@ export function Live({ id }: { id: string }) {
           ? <button className="btn btn-danger" onClick={stop}>■ Stop and see my breath map</button>
           : <button className="btn btn-primary" onClick={start}>● Start recording</button>}
       </div>
-      {err && <div className="notice" style={{ marginBottom: 16 }}>{err}</div>}
+      {err && (
+        <div className="notice" style={{ marginBottom: 16 }}>
+          {err}
+          {saved && <> Your take was saved. <a href={`#/report/${id}`}>Open the report</a> to try the analysis again.</>}
+        </div>
+      )}
       {status && <div className="notice" style={{ marginBottom: 16 }}>{status}</div>}
       <div className="live">
         <div style={{ display: 'grid', gap: 16 }}>
           <div className="video-frame">
             <video ref={videoRef} muted playsInline />
+            {settling && <div className="settle"><div className="settle-n">{4 - Math.floor(now)}</div><div>Breathe normally… then start singing</div></div>}
             <div className="overlay">
               {phase === 'recording' ? <span className="rec"><span className="dot" /> REC {mm}</span> : <span className="rec">Camera off</span>}
               {hint && <span className="chip" style={{ background: 'rgba(0,0,0,0.55)' }}>{hint}</span>}
@@ -110,9 +125,19 @@ export function Live({ id }: { id: string }) {
                 <span><span className="dot" style={{ background: 'var(--belly)' }} /> belly</span>
                 <span><span className="dot" style={{ background: 'var(--gold)' }} /> voice</span>
               </div>
-              {rate !== null && <span className="chip">{rate} breaths/min</span>}
+              <div style={{ display: 'flex', gap: 8 }}>
+                {signal && <span className="chip"><span className="dot" style={{ background: signal === 'good' ? 'var(--belly)' : signal === 'waiting' ? 'var(--gold)' : 'var(--red)' }} />{signal === 'good' ? 'Breathing signal' : signal === 'waiting' ? 'Waiting for breathing…' : 'Signal lost: check framing'}</span>}
+                {rate !== null && <span className="chip">{rate} breaths/min</span>}
+              </div>
             </div>
             <Ribbon chest={chest} belly={belly} level={level} now={now} />
+            {share !== null && (
+              <div className="share-meter" aria-label={`About ${Math.round(share * 100)}% of the last few breaths came from the belly`}>
+                <span className="c-chest">chest</span>
+                <div className="share-track"><div className="share-fill" style={{ width: `${share * 100}%` }} /></div>
+                <span className="c-belly">belly {Math.round(share * 100)}%</span>
+              </div>
+            )}
           </div>
           <div className="card lyrics-live">
             {(session?.lyrics ?? '').split('\n').map((l, i) => <div key={i} style={{ opacity: l.trim() ? 1 : 0.2 }}>{l || '·'}</div>)}
@@ -121,4 +146,19 @@ export function Live({ id }: { id: string }) {
       </div>
     </div>
   );
+}
+
+/** Rough live estimate: how much of the movement in the last 8 seconds came from the belly trace. */
+export function bellyShareNow(chest: TracePoint[], belly: TracePoint[], windowSec = 8): number | null {
+  const range = (pts: TracePoint[]) => {
+    if (pts.length < 10) return null;
+    const end = pts[pts.length - 1].t;
+    const recent = pts.filter((p) => p.t >= end - windowSec).map((p) => p.v);
+    if (recent.length < 10) return null;
+    const sorted = [...recent].sort((x, y) => x - y);
+    return sorted[Math.floor(sorted.length * 0.95)] - sorted[Math.floor(sorted.length * 0.05)];
+  };
+  const c = range(chest), b = range(belly);
+  if (c === null || b === null || c + b <= 0) return null;
+  return b / (c + b);
 }

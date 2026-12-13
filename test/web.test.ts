@@ -67,3 +67,13 @@ test('report view shows replay controls only when the take has a recording', () 
   assert.match(html, /Replay your take/);
   assert.match(html, /\/api\/sessions\/ssr-audio\/audio/);
 });
+
+test('live belly-share meter: more belly movement reads higher, too little data reads null', async () => {
+  const livePath = '../web/src/pages/Live.js';
+  const { bellyShareNow } = await import(livePath);
+  const wave = (amp: number) => Array.from({ length: 150 }, (_, i) => ({ t: i / 15, v: amp * Math.sin(i / 15 * 2) }));
+  assert.equal(bellyShareNow(wave(1).slice(0, 5), wave(1)), null);
+  const s = bellyShareNow(wave(1), wave(3));
+  assert.ok(s > 0.7 && s < 0.8, String(s));
+  assert.ok(bellyShareNow(wave(3), wave(1)) < 0.3);
+});
