@@ -88,7 +88,7 @@ export function How() {
           {[
             ['analyze_take', 0, 100, 'var(--paper)'],
             ['breath_analysis', 0, 3, 'var(--chest)'],
-            ['invoke_agent breath-coach', 4, 96, 'var(--lilac)'],
+            ['invoke_agent breath_coach', 4, 96, 'var(--lilac)'],
             ['chat openai/gpt-oss-120b', 2, 22, 'var(--gold)'],
             ['execute_tool get_overview', 25, 4, 'var(--belly)'],
             ['execute_tool find_problem_spots', 30, 4, 'var(--belly)'],
@@ -103,7 +103,7 @@ export function How() {
               <span className="trace-track"><span className="trace-bar" style={{ left: `${left}%`, width: `${width}%`, background: color as string }} /></span>
             </div>
           ))}
-          <div className="faint" style={{ fontSize: 12, marginTop: 8 }}>Illustration of the span tree. Your real traces show in Sentry under Traces and AI Agents.</div>
+          <div className="faint" style={{ fontSize: 12, marginTop: 8 }}>Illustration of the span tree. Your real traces show in Sentry under Traces and AI Agents, and the <a href="#/agent">Agent runs</a> page lists each run's time, tokens, cost and failed tool calls.</div>
         </div>
       </section>
 

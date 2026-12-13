@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-/** Tiny hash router: #/, #/setup, #/live/<id>, #/report/<id>, #/sessions, #/how, #/impact, #/progress, #/practice, #/privacy, #/drill/<id>/<line> */
+/** Tiny hash router: #/, #/setup, #/live/<id>, #/report/<id>, #/sessions, #/how, #/impact, #/progress, #/practice, #/privacy, #/drill/<id>/<line>, #/agent */
 export function useRoute(initialHash?: string) {
   const [hash, setHash] = useState(() => initialHash ?? (typeof location !== 'undefined' ? location.hash : '') ?? '#/');
   useEffect(() => {

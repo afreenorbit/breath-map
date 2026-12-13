@@ -1,0 +1,20 @@
+/**
+ * Rough cost of a coach run from list prices (US$ per million tokens).
+ * gpt-oss-120b: Groq's model page, read 13 Dec 2026 ($0.33 in, $0.71 out).
+ * Other models: set GROQ_PRICE_IN and GROQ_PRICE_OUT, or the cost shows as unknown.
+ */
+const KNOWN: Record<string, { in: number; out: number }> = {
+  'openai/gpt-oss-120b': { in: 0.33, out: 0.71 },
+};
+
+export function priceFor(model: string, env: NodeJS.ProcessEnv = process.env): { in: number; out: number } | null {
+  const pin = Number(env.GROQ_PRICE_IN), pout = Number(env.GROQ_PRICE_OUT);
+  if (env.GROQ_PRICE_IN && env.GROQ_PRICE_OUT && Number.isFinite(pin) && Number.isFinite(pout)) return { in: pin, out: pout };
+  return KNOWN[model] ?? null;
+}
+
+export function estimateCost(model: string, inputTokens: number, outputTokens: number, env?: NodeJS.ProcessEnv): number | null {
+  const p = priceFor(model, env);
+  if (!p) return null;
+  return Math.round(((inputTokens * p.in + outputTokens * p.out) / 1e6) * 1e6) / 1e6;
+}

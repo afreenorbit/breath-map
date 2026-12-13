@@ -12,6 +12,8 @@ import * as Sentry from '@sentry/node';
 import type { Analysis, CoachReport } from '../../shared/types.js';
 import { config } from '../config.js';
 import { TOOL_DEFS, runTool, type CoachDraft } from './tools.js';
+import { estimateCost } from './cost.js';
+import type { AgentRun } from '../../shared/types.js';
 import { ruleCoach, ruleAnswer } from './fallback.js';
 import { pickWarmup } from '../analysis/yourCode.js';
 import { findProblems } from './context.js';
@@ -66,11 +68,20 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
         { role: 'user', content: `Song lyrics:\n${a.lines.map((l) => `${l.index}: ${l.text}`).join('\n')}\n\nPlease coach me.` },
       ];
       let model = config.groqModel;
-      let inTok = 0, outTok = 0, toolCalls = 0;
+      let inTok = 0, outTok = 0, toolCalls = 0, rounds = 0, forced = false;
+      const t0 = performance.now();
+      const tools: AgentRun['tools'] = [];
+      let fallbackFrom: string | undefined;
+      const run = (outcome: AgentRun['outcome'], error?: string): AgentRun => ({
+        latencyMs: Math.round(performance.now() - t0), rounds, model, fallbackFrom, tools,
+        inputTokens: inTok, outputTokens: outTok, costUsd: estimateCost(model, inTok, outTok), outcome, error,
+      });
 
       try {
         for (let round = 0; round < MAX_ROUNDS && !draft.finished; round++) {
           let res: Groq.Chat.Completions.ChatCompletion;
+          rounds++;
+          if (round === MAX_ROUNDS - 1) forced = true;
           try {
             res = await groq.chat.completions.create({
               model,
@@ -82,8 +93,10 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
             });
           } catch (err) {
             if (model !== FALLBACK_MODEL && isModelError(err)) {
+              fallbackFrom = model;
               model = FALLBACK_MODEL;
               agentSpan.setAttribute('breath_map.model_fallback', FALLBACK_MODEL);
+              rounds--;
               round--;
               continue;
             }
@@ -100,7 +113,10 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
           }
           for (const call of msg.tool_calls) {
             toolCalls++;
+            const ts = performance.now();
             const result = executeTool(call.function.name, call.function.arguments, a, draft);
+            const error = result && typeof result === 'object' && 'error' in result ? String((result as { error: unknown }).error) : undefined;
+            tools.push({ name: call.function.name, ok: !error, ms: Math.round((performance.now() - ts) * 10) / 10, ...(error ? { error } : {}) });
             messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) });
           }
         }
@@ -109,8 +125,9 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
         agentSpan.setAttribute('error.type', err instanceof Error ? err.name : 'Error');
         Sentry.captureException(err);
         console.warn('[coach] agent failed, using rule-based coach:', err instanceof Error ? err.message : err);
-        return { ...ruleCoach(a), traceId: agentSpan.spanContext().traceId };
+        return { ...ruleCoach(a), traceId: agentSpan.spanContext().traceId, run: run('failed', err instanceof Error ? err.message.slice(0, 200) : String(err)) };
       }
+      const r = run(draft.finished ? (forced ? 'forced_finish' : 'finished') : 'gave_up');
 
       agentSpan.setAttributes({
         'gen_ai.response.model': model,
@@ -120,6 +137,9 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
         'breath_map.tool_calls': toolCalls,
         'breath_map.marks': draft.marks.length,
         'breath_map.finished': draft.finished,
+        'breath_map.outcome': r.outcome,
+        'breath_map.tool_errors': tools.filter((t) => !t.ok).length,
+        ...(r.costUsd != null ? { 'breath_map.cost_usd': r.costUsd } : {}),
       });
 
       // If the model never finished or placed nothing, fill the gaps from the rule coach.
@@ -137,6 +157,7 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
         generatedAt: new Date().toISOString(),
         traceId: agentSpan.spanContext().traceId,
         usage: { inputTokens: inTok, outputTokens: outTok },
+        run: r,
       };
     },
   );

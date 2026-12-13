@@ -103,6 +103,21 @@ export interface Drill {
   steps: string[];
 }
 
+/** What one coach agent run cost and did, shown on the Agent runs page and mirrored in the Sentry trace. */
+export interface AgentRun {
+  latencyMs: number;
+  rounds: number;
+  model: string;
+  fallbackFrom?: string;
+  tools: { name: string; ok: boolean; ms: number; error?: string }[];
+  inputTokens: number;
+  outputTokens: number;
+  /** Estimated from the model's list price; null when the price isn't known. */
+  costUsd: number | null;
+  outcome: 'finished' | 'forced_finish' | 'gave_up' | 'failed';
+  error?: string;
+}
+
 export interface CoachReport {
   by: 'agent' | 'rules';
   model?: string;
@@ -115,6 +130,7 @@ export interface CoachReport {
   generatedAt: string;
   traceId?: string;
   usage?: { inputTokens: number; outputTokens: number };
+  run?: AgentRun;
 }
 
 export interface ChatTurn { role: 'user' | 'coach'; text: string; at: string }

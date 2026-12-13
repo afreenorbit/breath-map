@@ -13,12 +13,14 @@ traced in Sentry: model calls, tool calls, token usage and errors.
 
 | Page | What it does |
 | --- | --- |
-| Home `#/` | What Breath Map is, an example marked-up lyric sheet, one click to open a sample report |
+| Home `#/` | A 3D breathing hero (three.js: belly fills, sound rises as you sing; flat fallback without WebGL), an example marked-up lyric sheet, one click to open a sample report |
 | Sing `#/setup` → `#/live/<id>` | Paste lyrics, give consent, then sing: settle countdown, live chest/belly ribbon, live belly-share meter, breathing-signal status, positioning hints |
 | Recorded video (from Sing) | Or upload a video you already recorded (up to 3 min): its sound and breathing are read on your computer, then the video is deleted |
-| Report `#/report/<id>` | Air-left timeline, lyric sheet with breath marks, replay with the current word lit up, stats, coach summary, follow-up chat, practice plan, print, delete |
+| Report `#/report/<id>` | Air-left timeline and a 3D air landscape you can turn (playhead follows replay), lyric sheet with breath marks, replay with the current word lit up, stats, coach summary, follow-up chat, practice plan, print, delete |
+| Practise a line `#/drill/<id>/<line>` | Sing one line into the mic: a pace guide walks the words, it hears where you breathed and scores you against the coach's marks (placement, steady tone, fading out), with your tries per line |
 | Breath trainer `#/practice` | Microphone-only hiss timer with a noise-floor calibration, steadiness score and a 5-second target ladder |
 | Progress `#/progress` | Run-outs, longest and average phrase, belly share and catch breaths charted across takes |
+| Agent runs `#/agent` | The coach agent's report card: time, tokens, estimated cost and failed tool calls per run, each with its Sentry trace id |
 | How it works `#/how` | The pipeline, the coach agent's tools and the Sentry trace shape, for judges and curious singers |
 | Impact `#/impact` | Who it helps, before/after, and what we don't claim |
 | Consent and data `#/privacy` | Exactly where camera, audio, lyrics and traces go, and how to delete them |
@@ -47,7 +49,7 @@ and without a Groq key the coach falls back to built-in rules.
 | `GROQ_API_KEY` | https://console.groq.com/keys | AI coach agent, follow-up chat, Whisper word timing | Rule-based coach, syllable-based word timing |
 | `SENTRY_DSN` | Sentry → your project → Settings → Client Keys (DSN) | Traces of every coaching run | No tracing |
 
-Optional: `GROQ_MODEL` (default `openai/gpt-oss-120b`), `GROQ_WHISPER_MODEL`, `TRANSCRIBE_AUDIO=false` to keep audio
+Optional: `GROQ_MODEL` (default `openai/gpt-oss-120b`), `GROQ_PRICE_IN` and `GROQ_PRICE_OUT` (US$ per million tokens, for cost estimates on other models), `GROQ_WHISPER_MODEL`, `TRANSCRIBE_AUDIO=false` to keep audio
 on your computer, `SENTRY_RECORD_AI_IO=false` to keep prompt text out of Sentry, `PRESAGE_TELEMETRY` (off by default), `PORT`.
 
 ## Check everything works with your keys (one command)
@@ -76,7 +78,7 @@ so you can paste it back when something fails.
 ## Tests
 
 ```bash
-npm test          # 44 tests (3 wait for your LaunchHacks code): analysis, coach rules, agent loop, live WebSocket, every page rendered, the check script
+npm test          # 58 tests (3 wait for your LaunchHacks code): analysis, coach rules, agent loop and run records, live WebSocket, practise-a-line scoring, 3D geometry, every page rendered, the check script
 npm run typecheck
 ```
 
@@ -170,4 +172,4 @@ and the app works around them until they're filled in:
 - "Amazing Grace" lyrics (John Newton, 1779) are in the public domain.
 - Fonts: Fraunces, Inter and JetBrains Mono (SIL Open Font License), self-hosted via Fontsource.
 
-See [docs/judging.md](docs/judging.md) for how Breath Map maps to each hackathon's criteria.
+See [docs/judging.md](docs/judging.md) for how Breath Map maps to each hackathon's criteria, [docs/sentry-post.md](docs/sentry-post.md) for a draft of the Sentry write-up, and [docs/demo-video.md](docs/demo-video.md) for the demo shot list.

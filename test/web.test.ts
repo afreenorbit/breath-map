@@ -97,3 +97,18 @@ test('practise-a-line page: picks the line you ran out on, shows plan and marks,
   assert.match(r, /Score 82 of 100/);
   assert.match(r, /2\.1 s/);
 });
+
+test('agent runs page: empty state, then a run with a failed tool call and its cost', async () => {
+  const p = '../web/src/pages/AgentRuns.js';
+  const { AgentRunsView } = await import(p);
+  const empty = renderToString(h(AgentRunsView, { data: { summary: { runs: 0, byTool: [] }, rows: [] } }));
+  assert.match(empty, /No agent runs yet/);
+  const run = { latencyMs: 2400, rounds: 4, model: 'openai/gpt-oss-120b', tools: [{ name: 'get_overview', ok: true, ms: 1.2 }, { name: 'get_line_detail', ok: false, ms: 0.4, error: 'No line 99' }], inputTokens: 480, outputTokens: 120, costUsd: 0.000244, outcome: 'finished' };
+  const data = { summary: { runs: 1, medianLatencyMs: 2400, p95LatencyMs: 2400, meanTokens: 600, totalCostUsd: 0.000244, toolCalls: 2, toolErrorRate: 0.5, fallbacks: 0, failed: 0, byTool: [{ name: 'get_overview', calls: 1, errors: 0, meanMs: 1.2 }] }, rows: [{ sessionId: 'x', title: 'Amazing Grace', createdAt: '2026-12-13T00:00:00Z', simulated: true, traceId: 'a'.repeat(32), run }] };
+  const html = renderToString(h(AgentRunsView, { data })).replace(/<!-- -->/g, '');
+  assert.match(html, /2\.4 s/);
+  assert.match(html, /\$0\.00024/);
+  assert.match(html, /50%/);
+  assert.match(html, /No line 99/);
+  assert.match(html, /a{32}/);
+});

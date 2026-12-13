@@ -49,6 +49,18 @@ export async function listSessions() {
   return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+/** Every coach agent run on this computer, newest first. */
+export async function listAgentRuns() {
+  await mkdir(sessionsDir, { recursive: true });
+  const files = (await readdir(sessionsDir)).filter((f) => f.endsWith('.json'));
+  const out: import('./coach/runs.js').RunRow[] = [];
+  for (const f of files) {
+    const s = await loadSession(f.replace(/\.json$/, ''));
+    if (s?.coach?.run) out.push({ sessionId: s.id, title: s.title, createdAt: s.coach.generatedAt, simulated: !!s.simulated, traceId: s.coach.traceId, run: s.coach.run });
+  }
+  return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
 export async function saveAudio(id: string, buf: Buffer, ext: string) {
   if (!safeId(id)) throw new Error('bad id');
   await mkdir(audioDir, { recursive: true });

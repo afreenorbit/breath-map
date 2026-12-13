@@ -18,6 +18,7 @@ before(async () => {
     GROQ_API_KEY: 'test-key-not-real',
     GROQ_BASE_URL: `http://127.0.0.1:${groq.port}`,
     GROQ_MODEL: 'fake-model',
+    GROQ_PRICE_IN: '0.33', GROQ_PRICE_OUT: '0.71',
     TRANSCRIBE_AUDIO: 'false',
     SENTRY_DSN: `http://publickey@127.0.0.1:${sentry.port}/1`,
   });
@@ -46,6 +47,20 @@ test('agent coach: tool loop runs, bad tool input is survived, marks and drills 
   assert.match(body.coach.summary, /like me/);
   assert.equal(body.coach.usage.inputTokens, 480);
   assert.match(body.coach.traceId, /^[0-9a-f]{32}$/);
+  // The run record: 4 rounds, 8 tool calls, one tool error, priced at gpt-oss-120b list price.
+  const run = body.coach.run;
+  assert.equal(run.rounds, 4);
+  assert.equal(run.tools.length, 8);
+  assert.deepEqual(run.tools.filter((t: { ok: boolean }) => !t.ok).map((t: { name: string }) => t.name), ['get_line_detail']);
+  assert.match(run.tools.find((t: { ok: boolean }) => !t.ok).error, /No line 99/);
+  assert.equal(run.outcome, 'finished');
+  assert.ok(run.latencyMs >= 0);
+  assert.equal(run.inputTokens, 480);
+  assert.equal(run.costUsd, Math.round(((480 * 0.33 + 120 * 0.71) / 1e6) * 1e6) / 1e6);
+  const runs = await j('/api/agent-runs');
+  assert.ok(runs.body.rows.some((r: { traceId: string }) => r.traceId === body.coach.traceId));
+  assert.ok(runs.body.summary.runs >= 1);
+  assert.ok(runs.body.summary.toolErrorRate > 0);
   // Tool results went back to the model, including the error for line 99.
   const last = JSON.parse(groq.seen.at(-1)!.body);
   const toolMsgs = last.messages.filter((m: Msg) => m.role === 'tool');

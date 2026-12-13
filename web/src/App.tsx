@@ -11,6 +11,7 @@ import { Progress } from './pages/Progress';
 import { Practice } from './pages/Practice';
 import { Privacy } from './pages/Privacy';
 import { Drill } from './pages/Drill';
+import { AgentRuns } from './pages/AgentRuns';
 
 export function App({ initialHash }: { initialHash?: string }) {
   const { page, id, sub } = useRoute(initialHash);
@@ -24,6 +25,7 @@ export function App({ initialHash }: { initialHash?: string }) {
   else if (page === 'progress') body = <Progress />;
   else if (page === 'practice') body = <Practice />;
   else if (page === 'privacy') body = <Privacy />;
+  else if (page === 'agent') body = <AgentRuns />;
   else if (page === 'drill' && id) body = <Drill id={id} line={sub} />;
   else body = <Landing />;
   return (

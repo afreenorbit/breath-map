@@ -1,4 +1,4 @@
-import type { Health, RawSession, ChatTurn } from '../../../shared/types';
+import type { Health, RawSession, ChatTurn, AgentRun } from '../../../shared/types';
 
 async function j<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -15,7 +15,16 @@ export interface SessionSummary {
   hasBreathing: boolean; bellyShare: number | null; meanPhraseSec: number | null; longestPhraseSec: number | null; catchBreaths: number | null;
 }
 
+export interface RunRow { sessionId: string; title: string; createdAt: string; simulated: boolean; traceId?: string; run: AgentRun }
+export interface RunSummary {
+  runs: number; medianLatencyMs: number | null; p95LatencyMs: number | null; meanTokens: number | null; totalCostUsd: number | null;
+  toolCalls: number; toolErrorRate: number | null; fallbacks: number; failed: number;
+  byTool: { name: string; calls: number; errors: number; meanMs: number }[];
+}
+export interface AgentRunsData { summary: RunSummary; rows: RunRow[] }
+
 export const api = {
+  agentRuns: () => fetch('/api/agent-runs').then((r) => j<AgentRunsData>(r)),
   health: () => fetch('/api/health').then((r) => j<Health>(r)),
   list: () => fetch('/api/sessions').then((r) => j<SessionSummary[]>(r)),
   get: (id: string) => fetch(`/api/sessions/${id}`).then((r) => j<RawSession>(r)),

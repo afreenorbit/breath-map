@@ -14,7 +14,8 @@ import { analyzeTake } from './pipeline.js';
 import { hasFfmpeg, loadVideoIntoSession } from './video.js';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { audioPath, deleteSession, listSessions, loadSession, newId, saveAudio, saveSession } from './store.js';
+import { audioPath, deleteSession, listAgentRuns, listSessions, loadSession, newId, saveAudio, saveSession } from './store.js';
+import { summarizeRuns } from './coach/runs.js';
 import { FRAME_HEADER_BYTES, type Health, type LiveClientMsg, type LiveServerMsg, type RawSession } from '../shared/types.js';
 
 const app = express();
@@ -32,6 +33,10 @@ app.get('/api/health', async (_req, res) => {
 });
 
 app.get('/api/sessions', async (_req, res) => res.json(await listSessions()));
+app.get('/api/agent-runs', async (_req, res) => {
+  const rows = await listAgentRuns();
+  res.json({ summary: summarizeRuns(rows), rows });
+});
 
 app.post('/api/sessions', async (req, res) => {
   const { title, lyrics } = req.body ?? {};

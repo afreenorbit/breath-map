@@ -131,7 +131,7 @@ async function main() {
       const s = makeSampleSession('e2e-check');
       const r = await runCoachAgent(s.id, analyze(s));
       traceId = r.traceId;
-      const d = `${r.by === 'agent' ? 'agent' : 'fell back to rules'} · ${r.model ?? ''} · ${r.marks.length} marks · ${r.drills.length} drills · ${r.usage ? r.usage.inputTokens + r.usage.outputTokens : 0} tokens`;
+      const d = `${r.by === 'agent' ? 'agent' : 'fell back to rules'} · ${r.model ?? ''} · ${r.marks.length} marks · ${r.drills.length} drills · ${r.usage ? r.usage.inputTokens + r.usage.outputTokens : 0} tokens${r.run ? ` · ${(r.run.latencyMs / 1000).toFixed(1)} s · ${r.run.tools.length} tool calls (${r.run.tools.filter((t) => !t.ok).length} failed)${r.run.costUsd != null ? ` · ~$${r.run.costUsd.toFixed(5)}` : ''}` : ''}`;
       return [r.by === 'agent' && r.marks.length > 0 ? 'PASS' : 'FAIL', d];
     });
   }
