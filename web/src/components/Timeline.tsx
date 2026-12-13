@@ -40,8 +40,8 @@ export function Timeline({ a, duration }: { a: Analysis; duration: number }) {
           </circle>
         </g>
       ))}
-      <text x="4" y={barY + 34} fill="#7d7096" fontSize="12" fontFamily="JetBrains Mono">0s</text>
-      <text x={W - 4} y={barY + 34} fill="#7d7096" fontSize="12" textAnchor="end" fontFamily="JetBrains Mono">{duration.toFixed(0)}s</text>
+      <text x="4" y={barY + 34} fill="#7d7096" fontSize="12" fontFamily="JetBrains Mono, monospace">0s</text>
+      <text x={W - 4} y={barY + 34} fill="#7d7096" fontSize="12" textAnchor="end" fontFamily="JetBrains Mono, monospace">{duration.toFixed(0)}s</text>
     </svg>
   );
 }
