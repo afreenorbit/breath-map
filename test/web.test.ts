@@ -20,6 +20,8 @@ Object.assign(globalThis, {
 const appPath = '../web/src/App.js', reportPath = '../web/src/pages/Report.js';
 const { App } = await import(appPath);
 const { ReportView } = await import(reportPath);
+const comparePath = '../web/src/pages/Compare.js';
+const { CompareView } = await import(comparePath);
 
 const pages: [string, RegExp[]][] = [
   ['#/', [/See every/, /orb-wrap/, /Try the sample song/, /Breath trainer/, /pencilled in/]],
@@ -113,4 +115,21 @@ test('agent runs page: empty state, then a run with a failed tool call and its c
   assert.match(html, /50%/);
   assert.match(html, /No line 99/);
   assert.match(html, /a{32}/);
+});
+
+test('compare view: headline, stat deltas, one row per line with both air curves', () => {
+  const a = makeSampleSession('cmp-a');
+  a.analysis = analyze(a);
+  const b = structuredClone(a);
+  b.id = 'cmp-b';
+  const line = b.analysis!.lines.find((l: any) => l.phraseIndexes.some((i: number) => b.analysis!.phrases[i].ranOut))!;
+  for (const i of line.phraseIndexes) { b.analysis!.phrases[i].ranOut = false; b.analysis!.phrases[i].airAtEnd = 0.4; }
+  const html = renderToString(h(CompareView, { a, b })).replace(/<!-- -->/g, '');
+  assert.match(html, /Compare two takes/);
+  assert.match(html, /1 line got better, and none got worse/);
+  assert.match(html, /longest phrase/);
+  assert.equal((html.match(/class="compare-line /g) ?? []).length, a.analysis.lines.length);
+  assert.match(html, /class="ca"/);
+  assert.match(html, /class="cb"/);
+  assert.match(html, /without running out/);
 });

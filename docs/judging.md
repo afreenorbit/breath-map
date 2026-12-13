@@ -29,7 +29,7 @@ your public repo and demo video.
 | Criterion | How Breath Map aims for the top score |
 | --- | --- |
 | Use of Underlying Technology | Uses both of Presage's breathing traces (upper = chest, lower = belly), not just a rate, in two SDK modes: live frames from the browser camera (`useCustomInput` + `sendFrame`) and recorded video (`useFile`), with clock alignment between the two. The traces drive breath detection, belly share and the air estimate (`server/presage/`, `server/analysis/breath.ts`). Live: a breathing ribbon, signal status and a live belly meter while you sing. Optional second signal: heart rate (`PRESAGE_PULSE=true`), filtered to Presage's stable confidence, shown as nerves settling over the take and compared on the lines where you ran out, and passed to the coach (`server/analysis/heart.ts`). |
-| Usability and User Experience | Consent first, a 4-second settle countdown, clear signal status, a report that reads like a teacher's marked-up sheet, replay with the word lit up, practise-a-line with a pace guide, a 3D hero and a 3D air view, print-ready lyric sheet, and reduced-motion settings respected. |
+| Usability and User Experience | Consent first, a 4-second settle countdown, clear signal status, a report that reads like a teacher's marked-up sheet, replay with the word lit up, practise-a-line with a pace guide, take-vs-take comparison line by line, a 3D hero and a 3D air view, print-ready lyric sheet, and reduced-motion settings respected. |
 | Originality and Creativity | Breathing → breath marks on lyrics is new; chest vs belly is the thing singing teachers actually correct. |
 
 Submission checklist (their list):

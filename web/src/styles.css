@@ -403,3 +403,33 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .heart-card .heart-num .k { font-size: 12px; color: var(--muted, #9a9aa8); margin-top: 4px; }
 .heart-card .heart-arrow { font-size: 20px; color: var(--muted, #9a9aa8); padding-bottom: 14px; }
 .heart-card .heart-line { width: 100%; height: 90px; display: block; }
+
+/* ---------- compare two takes ---------- */
+.compare-takes { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+.take-pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--text); text-decoration: none; font-size: 14px; }
+.take-pill .dot { width: 10px; height: 10px; border-radius: 50%; }
+.take-a .dot { background: var(--faint); }
+.take-b .dot { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+.compare-stats .stat.delta .was { font-size: 12px; color: var(--faint); margin-top: 4px; }
+.compare-stats .stat.delta.up .v { color: var(--belly); }
+.compare-stats .stat.delta.down .v { color: var(--red); }
+.compare-stats .stat.delta.up .was::before { content: '▲ '; color: var(--belly); }
+.compare-stats .stat.delta.down .was::before { content: '▼ '; color: var(--red); }
+.compare-lines { display: grid; gap: 10px; }
+.compare-line { display: grid; grid-template-columns: 1fr 220px auto; gap: 18px; align-items: center; padding: 14px 18px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); position: relative; overflow: hidden; }
+.compare-line::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--line); }
+.compare-line.better::before { background: var(--belly); }
+.compare-line.worse::before { background: var(--red); }
+.compare-line .cl-lyric { font-family: var(--serif, Georgia, serif); font-size: 18px; }
+.compare-line .cl-why { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.compare-line .cl-curve { width: 220px; height: 46px; }
+.compare-line .cl-curve .ca { fill: none; stroke: var(--faint); stroke-width: 1.6; stroke-dasharray: 4 3; }
+.compare-line .cl-curve .cb { fill: none; stroke: var(--gold); stroke-width: 2.2; filter: drop-shadow(0 0 4px rgba(245, 194, 107, 0.5)); }
+.compare-line .cl-curve .low { stroke: var(--red); stroke-opacity: 0.35; stroke-dasharray: 2 4; }
+.compare-line .cl-counts { font-family: var(--mono); color: var(--muted); font-size: 13px; }
+.cl-badge { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.cl-badge.better { color: var(--belly); border-color: color-mix(in srgb, var(--belly) 50%, transparent); background: color-mix(in srgb, var(--belly) 10%, transparent); }
+.cl-badge.worse { color: var(--red); border-color: color-mix(in srgb, var(--red) 50%, transparent); background: color-mix(in srgb, var(--red) 10%, transparent); }
+.compare-with { display: inline-flex; align-items: center; gap: 8px; }
+.compare-with select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 14px; }
+@media (max-width: 760px) { .compare-line { grid-template-columns: 1fr; } .compare-line .cl-curve { width: 100%; } }

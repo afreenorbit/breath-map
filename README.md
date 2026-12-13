@@ -20,6 +20,7 @@ traced in Sentry: model calls, tool calls, token usage and errors.
 | Practise a line `#/drill/<id>/<line>` | Sing one line into the mic: a pace guide walks the words, it hears where you breathed and scores you against the coach's marks (placement, steady tone, fading out), with your tries per line |
 | Breath trainer `#/practice` | Microphone-only hiss timer with a noise-floor calibration, steadiness score and a 5-second target ladder |
 | Progress `#/progress` | Run-outs, longest and average phrase, belly share and catch breaths charted across takes |
+| Compare two takes `#/compare/<id>/<id>` | Pick another take from a report: every line side by side, matched by its words, with both air curves stretched to the same width, a verdict per line (better, same, needs work) and what changed in your numbers |
 | Agent runs `#/agent` | The coach agent's report card: time, tokens, estimated cost and failed tool calls per run, each with its Sentry trace id |
 | How it works `#/how` | The pipeline, the coach agent's tools and the Sentry trace shape, for judges and curious singers |
 | Impact `#/impact` | Who it helps, before/after, and what we don't claim |
@@ -78,7 +79,7 @@ so you can paste it back when something fails.
 ## Tests
 
 ```bash
-npm test          # 58 tests (3 wait for your LaunchHacks code): analysis, coach rules, agent loop and run records, live WebSocket, practise-a-line scoring, 3D geometry, every page rendered, the check script
+npm test          # 66 tests (3 wait for your LaunchHacks code): analysis, heart rate, take comparison, coach rules, agent loop and run records, live WebSocket, practise-a-line scoring, 3D geometry, every page rendered, the check script
 npm run typecheck
 ```
 

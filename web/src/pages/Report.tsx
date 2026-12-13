@@ -9,6 +9,7 @@ import { LyricSheet } from '../components/LyricSheet';
 import { CoachChat, Drills } from '../components/Coach';
 import { encouragement } from '../yourCode/encouragement';
 import { HeartCard } from '../components/HeartCard';
+import { CompareWith } from './Compare';
 
 export function Report({ id }: { id: string }) {
   const [s, setS] = useState<RawSession | null>(null);
@@ -65,7 +66,8 @@ export function ReportView({ s, onDeleted }: { s: RawSession; onDeleted: () => v
           <h1>{s.title}</h1>
           <p className="muted" style={{ fontSize: 18, margin: '10px 0 0', maxWidth: 680 }}>{line}</p>
         </div>
-        <div className="no-print" style={{ display: 'flex', gap: 10 }}>
+        <div className="no-print" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          <CompareWith id={id} title={s.title} />
           <button className="btn btn-ghost" onClick={() => window.print()}>Print lyric sheet</button>
           <a className="btn btn-ghost" href={`#/drill/${id}`}>Practise a line</a>
           <a className="btn btn-primary" href="#/setup">Sing again</a>
