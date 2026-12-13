@@ -12,7 +12,7 @@ import type { WordStamp } from '../shared/types.js';
 export async function transcribeWords(audio: Buffer, filename: string, lyricsHint: string): Promise<WordStamp[] | null> {
   if (!config.groqApiKey || !config.transcribeAudio) return null;
   if (audio.byteLength > 24 * 1024 * 1024) return null; // free tier limit is 25 MB
-  const groq = new Groq({ apiKey: config.groqApiKey });
+  const groq = new Groq({ apiKey: config.groqApiKey, baseURL: config.groqBaseUrl });
   return Sentry.startSpan(
     { name: `transcribe ${config.whisperModel}`, op: 'gen_ai.transcription', attributes: { 'gen_ai.request.model': config.whisperModel, 'audio.bytes': audio.byteLength } },
     async () => {

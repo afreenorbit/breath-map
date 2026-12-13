@@ -30,7 +30,8 @@ export function ruleCoach(a: Analysis): CoachReport {
   parts.push(`You sang ${a.phrases.length} phrases and took ${s.breaths} breaths.`);
   if (s.ranOutCount) parts.push(`You ran short of air in ${s.ranOutCount} ${s.ranOutCount === 1 ? 'phrase' : 'phrases'}; the gold marks show where an earlier breath would help.`);
   else parts.push('You never ran out of air, which is great breath planning.');
-  if (s.bellyShare >= 0.55) parts.push('Most of your breathing came from the belly, which is what you want.');
+  if (!a.hasBreathing) parts.push('Add a Presage key to see your actual breaths next time.');
+  else if (s.bellyShare >= 0.55) parts.push('Most of your breathing came from the belly, which is what you want.');
   else if (s.bellyShare < 0.45) parts.push('A lot of your breathing came from the chest; lower breaths will give you more air.');
 
   const focus: string[] = [];

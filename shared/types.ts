@@ -63,6 +63,8 @@ export interface LyricLine {
 
 export interface Analysis {
   version: 1;
+  /** False when there was no Presage breathing data (no key, or camera couldn't see the chest). */
+  hasBreathing: boolean;
   orientationFlipped: boolean;
   inhales: Inhale[];
   phrases: Phrase[];

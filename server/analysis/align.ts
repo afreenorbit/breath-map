@@ -3,7 +3,7 @@ import type { LyricLine, Phrase, WordStamp } from '../../shared/types.js';
 export function countSyllables(word: string): number {
   const w = word.toLowerCase().replace(/[^a-z']/g, '');
   if (!w) return 0;
-  const groups = w.replace(/e$/, '').match(/[aeiouy]+/g);
+  const groups = w.replace(/([^aeiouytd])ed$/, '$1').replace(/([^aeiouy])es$/, '$1').replace(/([^aeiouy])e$/, '$1').match(/[aeiouy]+/g);
   return Math.max(1, groups ? groups.length : 1);
 }
 

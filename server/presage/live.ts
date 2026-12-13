@@ -89,6 +89,5 @@ export class PresageLive extends EventEmitter {
       try { await sdk.destroy(); } catch { /* ignore */ }
     }
     PresageLive.busy = false;
-    this.emit('status', 'stopped');
   }
 }

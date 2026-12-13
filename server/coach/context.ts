@@ -31,8 +31,8 @@ export function findProblems(a: Analysis): Problem[] {
     const pos = breathPosition(a, ih.start);
     out.push({ tag: 'catch_breath', line: pos?.lineIndex ?? null, afterWord: pos?.afterWord ?? null, detail: `Quick shallow breath at ${ih.start.toFixed(1)}s (depth ${Math.round(ih.depth * 100)}%, ${Math.round(ih.chestShare * 100)}% chest).` });
   });
-  const chesty = a.inhales.filter((i) => !i.catchBreath && i.chestShare > 0.65);
-  if (chesty.length >= 2 || (a.inhales.length > 0 && a.stats.bellyShare < 0.4)) {
+  const chesty = a.inhales.filter((i) => i.chestShare > 0.65);
+  if (a.hasBreathing && (chesty.length >= Math.max(2, 0.3 * a.inhales.length) || (a.inhales.length > 0 && a.stats.bellyShare < 0.4))) {
     out.push({ tag: 'chest_breathing', line: null, afterWord: null, detail: `${chesty.length} of ${a.inhales.length} breaths came mostly from the chest; belly share overall ${Math.round(a.stats.bellyShare * 100)}%.` });
   }
   if (a.phrases.length >= 4 && a.stats.meanPhraseSec < 2.5) {

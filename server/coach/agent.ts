@@ -42,7 +42,7 @@ type Msg = Groq.Chat.Completions.ChatCompletionMessageParam;
 
 export async function runCoachAgent(sessionId: string, a: Analysis): Promise<CoachReport> {
   if (!config.groqApiKey) return ruleCoach(a);
-  const groq = new Groq({ apiKey: config.groqApiKey });
+  const groq = new Groq({ apiKey: config.groqApiKey, baseURL: config.groqBaseUrl });
 
   return Sentry.startSpan(
     {
@@ -184,7 +184,7 @@ export async function askCoach(sessionId: string, a: Analysis, report: CoachRepo
   if (!config.groqApiKey) {
     return 'The live coach needs a Groq key (GROQ_API_KEY in .env). Until then: breathe at the gold marks, keep the belly moving when you breathe in, and try the drills below.';
   }
-  const groq = new Groq({ apiKey: config.groqApiKey });
+  const groq = new Groq({ apiKey: config.groqApiKey, baseURL: config.groqBaseUrl });
   return Sentry.startSpan(
     { name: `invoke_agent ${AGENT}_chat`, op: 'gen_ai.invoke_agent', attributes: { 'gen_ai.operation.name': 'invoke_agent', 'gen_ai.agent.name': `${AGENT}_chat`, 'gen_ai.request.model': config.groqModel } },
     async (span) => {

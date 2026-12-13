@@ -12,8 +12,9 @@ export function analyze(session: RawSession): Analysis {
   const duration = Math.max(session.durationSec, ...session.rms.map((p) => p.t), ...session.chest.map((p) => p.t), 1);
   const spans = findPhrases(session.rms, duration);
   const singing = (t: number) => spans.some((s) => t >= s.start && t <= s.end);
+  const hasBreathing = session.chest.length + session.belly.length >= 20;
   const sig = buildSignal(session.chest, session.belly, duration, singing);
-  const inhales: Inhale[] = findInhales(sig, singing);
+  const inhales: Inhale[] = hasBreathing ? findInhales(sig, singing) : [];
   const loud = loudnessGrid(session.rms, duration);
 
   const phrases: Phrase[] = spans.map((s, index) => {
@@ -31,7 +32,7 @@ export function analyze(session: RawSession): Analysis {
 
     const nextInhale = inhales.find((ih) => ih.start >= s.end - 0.2 && ih.start <= s.end + 0.8);
     let ranOut = false, reason: string | undefined;
-    if (airEnd < 0.12) { ranOut = true; reason = 'air almost empty at the end of the phrase'; }
+    if (hasBreathing && airEnd < 0.12) { ranOut = true; reason = 'air almost empty at the end of the phrase'; }
     else if (fade > 0.4 && nextInhale?.catchBreath) { ranOut = true; reason = 'voice faded, then a quick catch breath'; }
 
     return {
@@ -41,8 +42,8 @@ export function analyze(session: RawSession): Analysis {
       lineIndex: null,
       text: '',
       meanLoudness: r2(s.meanLoudness),
-      airAtStart: r2(airStart),
-      airAtEnd: r2(airEnd),
+      airAtStart: hasBreathing ? r2(airStart) : 0,
+      airAtEnd: hasBreathing ? r2(airEnd) : 0,
       ranOut,
       ranOutReason: reason,
       inhaleBefore: before >= 0 ? before : null,
@@ -69,7 +70,7 @@ export function analyze(session: RawSession): Analysis {
     longestPhraseSec: r2(lens.length ? Math.max(...lens) : 0),
     ranOutCount: phrases.filter((p) => p.ranOut).length,
     catchBreaths: inhales.filter((i) => i.catchBreath).length,
-    bellyShare: r2(shares.length ? mean(shares) : 0.5),
+    bellyShare: r2(shares.length ? mean(shares) : 0),
     breathsPerMinute: duration > 20 ? r2((inhales.length / duration) * 60) : null,
   };
   let supportScore: number | null = null;
@@ -90,7 +91,8 @@ export function analyze(session: RawSession): Analysis {
 
   return {
     version: 1,
-    curve,
+    hasBreathing,
+    curve: hasBreathing ? curve : [],
     orientationFlipped: sig.flipped,
     inhales: inhales.map((i) => ({ ...i, start: r2(i.start), peak: r2(i.peak) })),
     phrases,
