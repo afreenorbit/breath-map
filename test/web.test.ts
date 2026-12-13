@@ -77,3 +77,21 @@ test('live belly-share meter: more belly movement reads higher, too little data 
   assert.ok(s > 0.7 && s < 0.8, String(s));
   assert.ok(bellyShareNow(wave(3), wave(1)) < 0.3);
 });
+
+test('practise-a-line page: picks the line you ran out on, shows plan and marks, scores an attempt', async () => {
+  const drillPath = '../web/src/pages/Drill.js';
+  const { DrillView, DrillResult } = await import(drillPath);
+  const s = makeSampleSession('ssr-drill');
+  s.analysis = analyze(s);
+  s.coach = ruleCoach(s.analysis);
+  const html = renderToString(h(DrillView, { s, lineIndex: 2 })).replace(/<!-- -->/g, '');
+  assert.match(html, /Sing line 3/);
+  assert.match(html, /Start: sing this line/);
+  assert.match(html, /Sing it in 2 breaths/);
+  assert.match(html, /class="drill-breath"/);
+  assert.match(html, /How it scores you/);
+  assert.doesNotMatch(html, /Hear how you sang it/, 'no recording, no replay button');
+  const r = renderToString(h(DrillResult, { r: { score: 82, breathsPlanned: 1, breathsTaken: 1, matched: 1, extra: 0, missed: 0, verdict: 'Nice', tip: 'Again', chunks: [{ text: 'a b', targetSec: 2, sungSec: 2.1, steadiness: 88, faded: false }] } })).replace(/<!-- -->/g, '');
+  assert.match(r, /Score 82 of 100/);
+  assert.match(r, /2\.1 s/);
+});

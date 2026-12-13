@@ -64,6 +64,7 @@ export function ReportView({ s, onDeleted }: { s: RawSession; onDeleted: () => v
         </div>
         <div className="no-print" style={{ display: 'flex', gap: 10 }}>
           <button className="btn btn-ghost" onClick={() => window.print()}>Print lyric sheet</button>
+          <a className="btn btn-ghost" href={`#/drill/${id}`}>Practise a line</a>
           <a className="btn btn-primary" href="#/setup">Sing again</a>
         </div>
       </div>

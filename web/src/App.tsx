@@ -10,9 +10,10 @@ import { Impact } from './pages/Impact';
 import { Progress } from './pages/Progress';
 import { Practice } from './pages/Practice';
 import { Privacy } from './pages/Privacy';
+import { Drill } from './pages/Drill';
 
 export function App({ initialHash }: { initialHash?: string }) {
-  const { page, id } = useRoute(initialHash);
+  const { page, id, sub } = useRoute(initialHash);
   let body;
   if (page === 'setup') body = <Setup />;
   else if (page === 'live' && id) body = <Live id={id} />;
@@ -23,11 +24,12 @@ export function App({ initialHash }: { initialHash?: string }) {
   else if (page === 'progress') body = <Progress />;
   else if (page === 'practice') body = <Practice />;
   else if (page === 'privacy') body = <Privacy />;
+  else if (page === 'drill' && id) body = <Drill id={id} line={sub} />;
   else body = <Landing />;
   return (
     <div className="shell">
       <Nav page={page} />
-      <main key={page + (id ?? '')} className="fade-in">{body}</main>
+      <main key={page + (id ?? '') + (sub ?? '')} className="fade-in">{body}</main>
       <Footer />
     </div>
   );
