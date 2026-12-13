@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+data/sessions/*.json
+data/audio/
+scripts/ursing/clips/
+scripts/ursing/out/
+!data/sessions/.gitkeep
