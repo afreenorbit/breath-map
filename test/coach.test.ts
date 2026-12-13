@@ -63,3 +63,20 @@ test('tools: overview, detail, marks, drills, finish, and clear errors on bad in
   assert.throws(() => runTool('nope', {}, a, draft), /Unknown tool/);
   assert.equal(TOOL_DEFS.length, 6);
 });
+
+test('rule answers: line questions use the take\'s numbers, out-of-range lines and chest/belly are handled', async () => {
+  const { ruleAnswer } = await import('../server/coach/fallback.js');
+  const { makeSampleSession } = await import('../server/demo/sample.js');
+  const { analyze } = await import('../server/analysis/analyze.js');
+  const { ruleCoach } = await import('../server/coach/fallback.js');
+  const a = analyze(makeSampleSession('qa'));
+  const r = ruleCoach(a);
+  const l2 = ruleAnswer(a, r, 'why did I run out on line 2?');
+  assert.match(l2, /Line 2/);
+  assert.match(l2, /ran out on "/);
+  assert.match(ruleAnswer(a, r, 'what about line 1'), /fine|ran out/);
+  assert.match(ruleAnswer(a, r, 'line 40?'), /no line 40/);
+  assert.match(ruleAnswer(a, r, 'am I breathing from my belly?'), /from the belly/);
+  assert.match(ruleAnswer(a, r, 'where did I run out of air?'), /ran out of air 3 times/);
+  assert.match(ruleAnswer(a, r, 'hello'), /Ask me about a specific line/);
+});

@@ -12,7 +12,7 @@ import * as Sentry from '@sentry/node';
 import type { Analysis, CoachReport } from '../../shared/types.js';
 import { config } from '../config.js';
 import { TOOL_DEFS, runTool, type CoachDraft } from './tools.js';
-import { ruleCoach } from './fallback.js';
+import { ruleCoach, ruleAnswer } from './fallback.js';
 import { pickWarmup } from '../analysis/yourCode.js';
 import { findProblems } from './context.js';
 
@@ -181,9 +181,7 @@ function isModelError(err: unknown) {
 
 /** Short follow-up answers in the report's "Ask the coach" box. */
 export async function askCoach(sessionId: string, a: Analysis, report: CoachReport | undefined, history: { role: 'user' | 'coach'; text: string }[], question: string): Promise<string> {
-  if (!config.groqApiKey) {
-    return 'The live coach needs a Groq key (GROQ_API_KEY in .env). Until then: breathe at the gold marks, keep the belly moving when you breathe in, and try the drills below.';
-  }
+  if (!config.groqApiKey) return ruleAnswer(a, report, question);
   const groq = new Groq({ apiKey: config.groqApiKey, baseURL: config.groqBaseUrl });
   return Sentry.startSpan(
     { name: `invoke_agent ${AGENT}_chat`, op: 'gen_ai.invoke_agent', attributes: { 'gen_ai.operation.name': 'invoke_agent', 'gen_ai.agent.name': `${AGENT}_chat`, 'gen_ai.request.model': config.groqModel } },
@@ -196,7 +194,9 @@ export async function askCoach(sessionId: string, a: Analysis, report: CoachRepo
         marks: report?.marks,
         drills: report?.drills.map((d) => d.name),
       };
-      const res = await groq.chat.completions.create({
+      let res;
+      try {
+        res = await groq.chat.completions.create({
         model: config.groqModel,
         temperature: 0.5,
         max_completion_tokens: 400,
@@ -206,8 +206,14 @@ export async function askCoach(sessionId: string, a: Analysis, report: CoachRepo
           { role: 'user', content: question.slice(0, 800) },
         ],
       });
+      } catch (err) {
+        // Model down or rate limited: answer from the numbers instead, and keep the error on the trace.
+        span.setStatus({ code: 2, message: 'model_error' });
+        Sentry.captureException(err);
+        return ruleAnswer(a, report, question);
+      }
       span.setAttributes({ 'gen_ai.usage.input_tokens': res.usage?.prompt_tokens ?? 0, 'gen_ai.usage.output_tokens': res.usage?.completion_tokens ?? 0 });
-      return res.choices[0]?.message?.content?.trim() || 'Sorry, I could not come up with an answer. Try asking another way.';
+      return res.choices[0]?.message?.content?.trim() || ruleAnswer(a, report, question);
     },
   );
 }

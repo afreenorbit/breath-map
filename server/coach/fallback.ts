@@ -53,3 +53,37 @@ export function ruleCoach(a: Analysis): CoachReport {
     generatedAt: new Date().toISOString(),
   };
 }
+
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+/** Answers a follow-up question from the take's numbers when the AI coach isn't available. */
+export function ruleAnswer(a: Analysis, report: CoachReport | undefined, question: string): string {
+  const q = question.toLowerCase();
+  const lineNum = /\bline\s*(\d{1,3})\b/.exec(q);
+  if (lineNum) {
+    const n = Number(lineNum[1]);
+    const line = a.lines[n - 1];
+    if (!line) return `This song has ${a.lines.length} lines, so there's no line ${n}.`;
+    const phrases = line.phraseIndexes.map((i) => a.phrases[i]).filter(Boolean);
+    if (!phrases.length) return `I couldn't match any singing to line ${n} ("${line.text}"), so I can't say much about it.`;
+    const out = phrases.find((p) => p.ranOut);
+    const first = phrases[0];
+    const ih = first.inhaleBefore !== null ? a.inhales[first.inhaleBefore] : undefined;
+    const parts = [`Line ${n} ("${line.text}") was sung in ${phrases.length === 1 ? 'one phrase' : `${phrases.length} phrases`}, about ${(phrases.at(-1)!.end - first.start).toFixed(1)} s of singing.`];
+    if (ih && a.hasBreathing) parts.push(`The breath before it was ${ih.catchBreath ? 'a quick catch breath' : 'a full breath'}, ${pct(1 - ih.chestShare)} from the belly.`);
+    if (out) parts.push(`You ran out on "${out.text}": air went from ${pct(out.airAtStart)} to ${pct(out.airAtEnd)}${out.ranOutReason ? ` (${out.ranOutReason})` : ''}.`);
+    else parts.push(`You still had about ${pct(phrases.at(-1)!.airAtEnd)} of your air at the end, so this line was fine.`);
+    const mark = report?.marks.find((m) => m.lineIndex === n - 1 && (m.kind === 'add' || m.kind === 'move'));
+    if (mark) parts.push(`Try the gold mark I put after "${line.words[mark.afterWord - 1]?.text ?? 'the start'}".`);
+    return parts.join(' ');
+  }
+  if (/belly|chest|diaphragm|stomach|shoulder/.test(q)) {
+    if (!a.hasBreathing) return 'This take has no breathing data from the camera, so I can\'t tell chest from belly. Add a Presage key and sing facing the camera with your upper body in view.';
+    return `About ${pct(a.stats.bellyShare)} of your breathing came from the belly. ${a.stats.bellyShare < 0.5 ? 'Try the "belly book" drill: lie down with a book on your belly and make it rise as you breathe in.' : 'That\'s a good base; keep your shoulders still on the quick breaths too.'}`;
+  }
+  const outs = a.phrases.filter((p) => p.ranOut);
+  if (/run|ran|air|breath|where/.test(q) && outs.length) {
+    return `You ran out of air ${outs.length === 1 ? 'once' : `${outs.length} times`}: ${outs.map((p) => `"${p.text}"${p.lineIndex !== null ? ` (line ${p.lineIndex + 1})` : ''}`).join(', ')}. Ask me about a line, like "what happened on line ${(outs[0].lineIndex ?? 0) + 1}?"`;
+  }
+  return `${report?.summary ?? 'Here\'s your take in short.'} Ask me about a specific line, like "what happened on line 2?", or about chest and belly breathing.`;
+}

@@ -15,7 +15,7 @@ traced in Sentry: model calls, tool calls, token usage and errors.
 | --- | --- |
 | Home `#/` | What Breath Map is, an example marked-up lyric sheet, one click to open a sample report |
 | Sing `#/setup` → `#/live/<id>` | Paste lyrics, give consent, then sing: live chest/belly ribbon, positioning hints, loudness |
-| Report `#/report/<id>` | Air-left timeline, lyric sheet with breath marks, stats, coach summary, follow-up chat, practice plan, print, delete |
+| Report `#/report/<id>` | Air-left timeline, lyric sheet with breath marks, replay with the current word lit up, stats, coach summary, follow-up chat, practice plan, print, delete |
 | Breath trainer `#/practice` | Microphone-only hiss timer with a noise-floor calibration, steadiness score and a 5-second target ladder |
 | Progress `#/progress` | Run-outs, longest and average phrase, belly share and catch breaths charted across takes |
 | How it works `#/how` | The pipeline, the coach agent's tools and the Sentry trace shape, for judges and curious singers |
