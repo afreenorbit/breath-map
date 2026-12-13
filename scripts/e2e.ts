@@ -1,0 +1,174 @@
+/**
+ * One-command end-to-end check with YOUR keys:   npm run check
+ *
+ * Runs the real pipeline step by step and prints PASS / FAIL / SKIP with the error
+ * for each step. Key values are never printed (they are masked even inside error
+ * messages). The same text is saved to e2e-report.txt so you can paste it back.
+ *
+ * Options:  --video <file>  --vocal <file>   use your own clip (a 20-60 s video of you singing works)
+ *           --fetch                           download one Rochester (URSing) song first if none is present
+ *           --skip-presage                    don't spend Presage credits
+ */
+import * as Sentry from '@sentry/node';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, statSync, writeFileSync, mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import Groq from 'groq-sdk';
+import { config } from '../server/config.js';
+import { loadSdk } from '../server/presage/sdk.js';
+import { runPresageOnFile } from '../server/presage/file.js';
+import { rmsFromFile, evaluate } from '../server/eval/clipCheck.js';
+import { makeSampleSession } from '../server/demo/sample.js';
+import { analyze } from '../server/analysis/analyze.js';
+import { runCoachAgent } from '../server/coach/agent.js';
+import { transcribeWords } from '../server/transcribe.js';
+
+const reportPath = process.env.E2E_REPORT ?? 'e2e-report.txt';
+const { values: opt } = parseArgs({ options: { video: { type: 'string' }, vocal: { type: 'string' }, fetch: { type: 'boolean', default: false }, 'skip-presage': { type: 'boolean', default: false } } });
+
+const secrets = [config.presageApiKey, config.groqApiKey, config.sentryDsn, ...(config.sentryDsn ? [new URL(config.sentryDsn).username] : [])].filter((s) => s && s.length >= 6);
+const mask = (s: string) => secrets.reduce((acc, k) => acc.split(k).join('***'), s);
+const lines: string[] = [];
+const say = (s = '') => { const m = mask(s); lines.push(m); console.log(m); };
+type R = 'PASS' | 'FAIL' | 'SKIP' | 'WARN';
+const results: { step: string; r: R; detail: string }[] = [];
+const icon: Record<R, string> = { PASS: '✅', FAIL: '❌', SKIP: '⏭️ ', WARN: '⚠️ ' };
+const record = (step: string, r: R, detail: string) => { results.push({ step, r, detail: mask(detail) }); say(`${icon[r]} ${r.padEnd(4)}  ${step}${detail ? `: ${detail}` : ''}`); };
+const errMsg = (e: unknown) => (e instanceof Error ? `${e.name}: ${e.message}` : String(e)).slice(0, 400);
+
+async function step(name: string, fn: () => Promise<[R, string]>) {
+  try { const [r, d] = await fn(); record(name, r, d); return r; }
+  catch (e) { record(name, 'FAIL', errMsg(e)); return 'FAIL' as R; }
+}
+
+function findClip() {
+  if (opt.video) return { video: opt.video, vocal: opt.vocal };
+  const dir = new URL('./ursing/clips/', import.meta.url).pathname;
+  if (!existsSync(dir)) return { video: undefined, vocal: opt.vocal };
+  const all: string[] = [];
+  const walk = (d: string) => { for (const f of readdirSync(d)) { const p = path.join(d, f); statSync(p).isDirectory() ? walk(p) : all.push(p); } };
+  walk(dir);
+  const video = all.filter((f) => /\.(mp4|mov|avi|mkv)$/i.test(f)).sort((a, b) => statSync(a).size - statSync(b).size)[0];
+  const auds = all.filter((f) => /\.(wav|flac)$/i.test(f) && (!video || path.dirname(f) === path.dirname(video)));
+  return { video, vocal: opt.vocal ?? auds.find((f) => /vocal|voice|solo|sing/i.test(path.basename(f))) ?? auds[0] };
+}
+
+async function main() {
+  say(`Breath Map end-to-end check · ${new Date().toISOString()}`);
+  say(`Node ${process.version} on ${process.platform}-${process.arch}`);
+  say('Keys: ' + [['PRESAGE_API_KEY', config.presageApiKey], ['GROQ_API_KEY', config.groqApiKey], ['SENTRY_DSN', config.sentryDsn]].map(([k, v]) => `${k} ${v ? 'set' : 'MISSING'}`).join(' · '));
+  say('');
+
+  await step('Node 20 or newer', async () => (Number(process.versions.node.split('.')[0]) >= 20 ? ['PASS', process.version] : ['FAIL', `need Node 20+, have ${process.version}`]));
+  await step('ffmpeg installed (for the clip check)', async () => {
+    const r = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' });
+    return r.status === 0 ? ['PASS', r.stdout.split('\n')[0].slice(0, 60)] : ['WARN', 'ffmpeg not found; the Rochester clip check needs it (brew install ffmpeg / apt install ffmpeg / winget install ffmpeg)'];
+  });
+
+  // ---- Presage
+  const sdkOk = await step('Presage SDK loads on this computer', async () => {
+    const { mod, error } = await loadSdk();
+    return mod ? ['PASS', `SmartSpectra ${mod.SmartSpectraSDK?.version ?? ''}`.trim()] : ['FAIL', `could not load (${error}). Supported: Apple Silicon Mac, Linux x64/arm64, Windows x64`];
+  });
+
+  if (opt.fetch && !findClip().video) {
+    say('Fetching one Rochester (URSing) song… (one-off, can take a few minutes)');
+    spawnSync('python3', [new URL('./ursing/fetch.py', import.meta.url).pathname, '--first', '--max-mb', '400'], { stdio: 'inherit' });
+  }
+  const clip = findClip();
+  let traces: { chest: { t: number; v: number }[]; belly: { t: number; v: number }[]; epoch: boolean } | null = null;
+  if (opt['skip-presage']) record('Presage reads breathing from a video', 'SKIP', '--skip-presage');
+  else if (!config.presageApiKey) record('Presage reads breathing from a video', 'FAIL', 'PRESAGE_API_KEY is missing in .env');
+  else if (sdkOk !== 'PASS') record('Presage reads breathing from a video', 'SKIP', 'SDK did not load');
+  else if (!clip.video) record('Presage reads breathing from a video', 'SKIP', 'no video: run `npm run check -- --fetch`, or pass --video <a 30 s clip of you singing>');
+  else {
+    await step(`Presage reads breathing from ${path.basename(clip.video)}`, async () => {
+      const t0 = Date.now();
+      const r = await runPresageOnFile(clip.video!, { maxDurationMs: 60_000 });
+      traces = { chest: r.chest, belly: r.belly, epoch: r.epochTimestamps };
+      const info = `${r.chest.length} chest + ${r.belly.length} belly samples in ${((Date.now() - t0) / 1000).toFixed(0)}s` +
+        (r.errors.length ? ` · errors: ${r.errors.slice(0, 2).join(' | ')}` : '') +
+        (r.hints.length ? ` · hints: ${[...new Set(r.hints)].slice(0, 2).join(' | ')}` : '');
+      return r.chest.length + r.belly.length >= 20 ? ['PASS', info] : ['FAIL', info];
+    });
+  }
+  if (traces && clip.vocal) {
+    await step('Breaths line up with the gaps in the singing', async () => {
+      const rms = await rmsFromFile(clip.vocal!, 50);
+      const t = traces!;
+      const r = evaluate(t.chest, t.belly, rms.filter((p) => p.t <= 60), { searchOffset: t.epoch });
+      const s = r.score;
+      const d = `${s.inhales} breaths found · ${Math.round(s.precision * 100)}% started in a silent gap · ${s.gapsWithInhale}/${s.gaps} gaps had a breath${s.offsetSec ? ` · clock offset ${s.offsetSec}s` : ''}`;
+      return [s.precision >= 0.5 && s.recall >= 0.4 ? 'PASS' : 'WARN', d];
+    });
+  }
+
+  // ---- Groq
+  const groqOk = !config.groqApiKey ? (record('Groq answers', 'FAIL', 'GROQ_API_KEY is missing in .env'), 'FAIL') : await step(`Groq answers (${config.groqModel})`, async () => {
+    const g = new Groq({ apiKey: config.groqApiKey, baseURL: config.groqBaseUrl });
+    const r = await g.chat.completions.create({ model: config.groqModel, messages: [{ role: 'user', content: 'Reply with the single word: ready' }], max_completion_tokens: 200 });
+    return ['PASS', `"${(r.choices[0]?.message?.content ?? '').trim().slice(0, 40)}" · ${r.usage?.total_tokens ?? '?'} tokens`];
+  });
+
+  if (groqOk === 'PASS' && config.transcribeAudio) {
+    const src = clip.vocal ?? clip.video;
+    if (!src) record('Groq Whisper word timings', 'SKIP', 'no audio clip available');
+    else await step('Groq Whisper word timings', async () => {
+      const dir = mkdtempSync(path.join(tmpdir(), 'bm-'));
+      const out = path.join(dir, 'clip.mp3');
+      const ff = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', src, '-t', '25', '-vn', '-ac', '1', '-ar', '16000', out]);
+      if (ff.status !== 0) return ['SKIP', 'ffmpeg could not cut a test clip'];
+      const words = await transcribeWords(readFileSync(out), 'clip.mp3', '');
+      return words && words.length ? ['PASS', `${words.length} words, e.g. "${words.slice(0, 6).map((w) => w.word).join(' ')}"`] : ['WARN', 'no words returned (fine for humming or very sustained singing)'];
+    });
+  }
+
+  let traceId: string | undefined;
+  if (groqOk === 'PASS') {
+    await step('AI coach agent coaches the sample song (tools + breath marks)', async () => {
+      const s = makeSampleSession('e2e-check');
+      const r = await runCoachAgent(s.id, analyze(s));
+      traceId = r.traceId;
+      const d = `${r.by === 'agent' ? 'agent' : 'fell back to rules'} · ${r.model ?? ''} · ${r.marks.length} marks · ${r.drills.length} drills · ${r.usage ? r.usage.inputTokens + r.usage.outputTokens : 0} tokens`;
+      return [r.by === 'agent' && r.marks.length > 0 ? 'PASS' : 'FAIL', d];
+    });
+  }
+
+  // ---- Sentry
+  if (!config.sentryDsn) record('Sentry receives the agent trace', 'FAIL', 'SENTRY_DSN is missing in .env');
+  else await step('Sentry receives the agent trace', async () => {
+    if (!Sentry.isInitialized()) return ['FAIL', 'Sentry did not start; run this with `npm run check` (it loads server/instrument.ts first)'];
+    if (!traceId) {
+      await Sentry.startSpan({ name: 'breath-map e2e check', op: 'test' }, async (sp) => { traceId = sp.spanContext().traceId; });
+    }
+    const ok = await Sentry.flush(10_000);
+    return ok ? ['PASS', `trace ${traceId} sent. In Sentry open Explore → Traces (or Insights → AI → Agents) and search this id`] : ['FAIL', 'could not send to Sentry within 10 s (check the DSN and your network)'];
+  });
+
+  // ---- The app itself
+  await step('App server starts and serves the sample report', async () => {
+    const port = 8900 + Math.floor(Math.random() * 90);
+    const child = spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], { env: { ...process.env, PORT: String(port), DATA_DIR: mkdtempSync(path.join(tmpdir(), 'bm-data-')) }, stdio: 'ignore' });
+    try {
+      for (let i = 0; i < 60; i++) {
+        try { if ((await fetch(`http://127.0.0.1:${port}/api/health`)).ok) break; } catch { /* starting */ }
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      const h = await (await fetch(`http://127.0.0.1:${port}/api/health`)).json();
+      const demo = await (await fetch(`http://127.0.0.1:${port}/api/demo`, { method: 'POST' })).json();
+      return demo.analysis?.phrases?.length ? ['PASS', `features ${JSON.stringify(h.features)} · sample has ${demo.analysis.phrases.length} phrases`] : ['FAIL', 'sample report was empty'];
+    } finally { child.kill(); }
+  });
+
+  say('');
+  const fails = results.filter((r) => r.r === 'FAIL').length;
+  say(fails ? `${fails} step(s) failed. Paste this whole output (it has no key values) to get help fixing it.` : 'All required steps passed. 🎉');
+  writeFileSync(reportPath, lines.join('\n') + '\n');
+  say(`Saved to ${reportPath}`);
+  await Sentry.close(2000).catch(() => undefined);
+  process.exit(fails ? 1 : 0);
+}
+
+main().catch((e) => { say(`Check crashed: ${mask(errMsg(e))}`); writeFileSync(reportPath, lines.join('\n') + '\n'); process.exit(1); });

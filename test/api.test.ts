@@ -5,31 +5,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { WebSocket } from 'ws';
-import { startApp, fakeServer } from './helpers.js';
-
-type Msg = { role: string; content?: string; tool_calls?: unknown[] };
-const call = (id: string, name: string, args: object) => ({ id, type: 'function', function: { name, arguments: JSON.stringify(args) } });
-
-// A scripted "model": overview → problems → detail + a bad call → marks + drills → finish.
-function groqHandler(req: { url: string; body: string }) {
-  if (!req.url.includes('/chat/completions')) return { status: 404, json: { error: 'nope' } };
-  const body = JSON.parse(req.body) as { messages: Msg[]; tools?: unknown[] };
-  const usage = { prompt_tokens: 120, completion_tokens: 30, total_tokens: 150 };
-  if (!body.tools) {
-    return { json: { id: 'c', object: 'chat.completion', model: 'fake', choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: 'Breathe at the comma after "lost".' } }], usage } };
-  }
-  const rounds = body.messages.filter((m) => m.role === 'assistant').length;
-  const script = [
-    [call('a', 'get_overview', {}), call('b', 'find_problem_spots', {})],
-    [call('c', 'get_line_detail', { line: 1 }), call('d', 'get_line_detail', { line: 99 })],
-    [call('e', 'place_breath_mark', { line: 1, after_word: 2, kind: 'add', note: 'Quick low sip here' }),
-     call('f', 'place_breath_mark', { line: 1, after_word: 6, kind: 'ran_out', note: 'Ran out here' }),
-     call('g', 'prescribe_drill', { drill_id: 'hiss_count', why: 'You ran out on line 2' })],
-    [call('h', 'finish', { summary: 'It looks like you run out on "like me". Add a sip after "saved".', focus: ['Sip after "saved"'] })],
-  ];
-  const tool_calls = script[Math.min(rounds, script.length - 1)];
-  return { json: { id: `r${rounds}`, object: 'chat.completion', model: 'fake', choices: [{ index: 0, finish_reason: 'tool_calls', message: { role: 'assistant', content: null, tool_calls } }], usage } };
-}
+import { startApp, fakeServer, groqHandler, type Msg } from './helpers.js';
 
 let app: Awaited<ReturnType<typeof startApp>>;
 let groq: Awaited<ReturnType<typeof fakeServer>>;

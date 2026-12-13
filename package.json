@@ -15,10 +15,11 @@
     "start": "tsx --import ./server/instrument.ts server/index.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p web/tsconfig.json",
     "test": "node --import tsx --test test/*.test.ts",
-    "sample": "tsx scripts/make-sample-session.ts",
     "ursing:list": "python3 scripts/ursing/fetch.py --list",
     "ursing:fetch": "python3 scripts/ursing/fetch.py",
-    "ursing:check": "tsx scripts/ursing/check.ts"
+    "ursing:check": "tsx scripts/ursing/check.ts",
+    "check": "tsx --import ./server/instrument.ts scripts/e2e.ts",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.2",
@@ -39,6 +40,7 @@
     "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.3.1",
     "concurrently": "^10.1.0",
+    "playwright": "^1.63.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tsx": "^4.23.16",

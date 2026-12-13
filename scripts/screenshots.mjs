@@ -1,0 +1,51 @@
+/**
+ * Takes the README screenshots of every page, using the simulated sample session.
+ *   npm run build && npm start        (in one terminal)
+ *   npx playwright install chromium   (once)
+ *   node scripts/screenshots.mjs [baseUrl]
+ * Set PLAYWRIGHT_MODULE to a path if playwright isn't installed in this project.
+ */
+const mod = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+const { chromium } = mod.default ?? mod;
+const base = process.argv[2] ?? 'http://localhost:8787';
+const out = new URL('../docs/screenshots/', import.meta.url).pathname;
+
+const browser = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+page.on('pageerror', (e) => console.error('page error:', e.message));
+page.on('console', (m) => m.type() === 'error' && console.error('console:', m.text()));
+
+const demo = await (await fetch(`${base}/api/demo`, { method: 'POST' })).json();
+const shots = [
+  ['home', '#/', true],
+  ['how-it-works', '#/how', true],
+  ['impact', '#/impact', true],
+  ['sing-setup', '#/setup', false],
+  ['report', `#/report/${demo.id}`, true],
+  ['progress', '#/progress', false],
+  ['sessions', '#/sessions', false],
+  ['privacy', '#/privacy', false],
+];
+for (const [name, hash, full] of shots) {
+  await page.goto(`${base}/${hash}`);
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: `${out}${name}.png`, fullPage: full });
+  console.log('saved', name);
+}
+// Live page with the browser's fake camera.
+const s = await (await fetch(`${base}/api/sessions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: 'Amazing Grace', lyrics: demo.lyrics }) })).json();
+await page.goto(`${base}/#/live/${s.id}`);
+await page.waitForTimeout(500);
+await page.getByRole('button', { name: /Start recording/ }).click();
+await page.waitForTimeout(3500);
+await page.screenshot({ path: `${out}live.png` });
+console.log('saved live');
+await page.getByRole('button', { name: /Stop/ }).click();
+await page.waitForTimeout(3000);
+// Phone size report.
+await page.setViewportSize({ width: 390, height: 844 });
+await page.goto(`${base}/#/report/${demo.id}`);
+await page.waitForTimeout(900);
+await page.screenshot({ path: `${out}report-mobile.png`, fullPage: false });
+console.log('saved report-mobile');
+await browser.close();
