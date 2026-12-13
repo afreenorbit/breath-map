@@ -57,6 +57,12 @@ export async function saveAudio(id: string, buf: Buffer, ext: string) {
   return file;
 }
 
+/** Absolute path of a session's audio file, or null if the name isn't one we wrote. */
+export function audioPath(id: string, file: string | undefined) {
+  if (!safeId(id) || !file || !/^[a-zA-Z0-9-]+\.(webm|ogg|mp4|wav)$/.test(file) || !file.startsWith(id)) return null;
+  return path.join(audioDir, file);
+}
+
 /** Deletes the session and its audio. */
 export async function deleteSession(id: string) {
   if (!safeId(id)) return false;

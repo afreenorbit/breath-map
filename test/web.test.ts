@@ -56,3 +56,14 @@ test('report view renders the sample take: stats, lyric marks, drills, simulated
   assert.match(html, /Print lyric sheet/);
   for (const d of s.coach.drills) assert.ok(html.includes(d.name), `drill ${d.name}`);
 });
+
+test('report view shows replay controls only when the take has a recording', () => {
+  const s = makeSampleSession('ssr-audio');
+  s.analysis = analyze(s);
+  s.coach = ruleCoach(s.analysis);
+  assert.doesNotMatch(renderToString(h(ReportView, { s, onDeleted: () => undefined })), /Replay your take/);
+  s.audioFile = 'ssr-audio.webm';
+  const html = renderToString(h(ReportView, { s, onDeleted: () => undefined }));
+  assert.match(html, /Replay your take/);
+  assert.match(html, /\/api\/sessions\/ssr-audio\/audio/);
+});

@@ -11,7 +11,7 @@ import { makeSampleSession } from './demo/sample.js';
 import { PresageLive } from './presage/live.js';
 import { loadSdk } from './presage/sdk.js';
 import { analyzeTake } from './pipeline.js';
-import { deleteSession, listSessions, loadSession, newId, saveAudio, saveSession } from './store.js';
+import { audioPath, deleteSession, listSessions, loadSession, newId, saveAudio, saveSession } from './store.js';
 import { FRAME_HEADER_BYTES, type Health, type LiveClientMsg, type LiveServerMsg, type RawSession } from '../shared/types.js';
 
 const app = express();
@@ -65,6 +65,16 @@ app.post('/api/sessions/:id/audio', express.raw({ type: () => true, limit: '30mb
   s.audioFile = path.basename(file);
   await saveSession(s);
   res.json({ ok: true, bytes: (req.body as Buffer).byteLength });
+});
+
+/** Plays the take back on the report (local only). */
+app.get('/api/sessions/:id/audio', async (req, res) => {
+  const s = await loadSession(req.params.id);
+  const file = s ? audioPath(s.id, s.audioFile) : null;
+  if (!file || !existsSync(file)) return void res.status(404).json({ error: 'no recording for this session' });
+  const ext = path.extname(file).slice(1);
+  res.type(ext === 'mp4' ? 'audio/mp4' : ext === 'wav' ? 'audio/wav' : `audio/${ext}`);
+  res.sendFile(file);
 });
 
 app.post('/api/sessions/:id/analyze', async (req, res) => {

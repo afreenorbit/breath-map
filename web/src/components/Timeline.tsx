@@ -1,7 +1,7 @@
 import type { Analysis } from '../../../shared/types';
 
 /** Whole-song view: estimated air in the lungs, sung phrases, and every breath. */
-export function Timeline({ a, duration }: { a: Analysis; duration: number }) {
+export function Timeline({ a, duration, now, onSeek }: { a: Analysis; duration: number; now?: number | null; onSeek?: (t: number) => void }) {
   const W = 1000, H = 190, top = 14, airH = 120, barY = 150;
   const x = (t: number) => (t / Math.max(duration, 1)) * W;
   const y = (v: number) => top + (1 - v) * airH;
@@ -14,7 +14,8 @@ export function Timeline({ a, duration }: { a: Analysis; duration: number }) {
     return pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${(top + airH - ((p[k] - lo) / r) * airH * 0.9).toFixed(1)}`).join(' ');
   };
   return (
-    <svg className="timeline" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Air level, phrases and breaths over the song">
+    <svg className={`timeline${onSeek ? ' seekable' : ''}`} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Air level, phrases and breaths over the song"
+      onClick={onSeek ? (e) => { const r = e.currentTarget.getBoundingClientRect(); onSeek(((e.clientX - r.left) / r.width) * duration); } : undefined}>
       <defs>
         <linearGradient id="air" x1="0" x2="0" y1="0" y2="1">
           <stop offset="0%" stopColor="#F5C26B" stopOpacity="0.55" />
@@ -40,6 +41,7 @@ export function Timeline({ a, duration }: { a: Analysis; duration: number }) {
           </circle>
         </g>
       ))}
+      {now != null && <line x1={x(now)} x2={x(now)} y1={0} y2={barY + 20} stroke="#fbf5e9" strokeWidth="2" vectorEffect="non-scaling-stroke" />}
       <text x="4" y={barY + 34} fill="#7d7096" fontSize="12" fontFamily="JetBrains Mono, monospace">0s</text>
       <text x={W - 4} y={barY + 34} fill="#7d7096" fontSize="12" textAnchor="end" fontFamily="JetBrains Mono, monospace">{duration.toFixed(0)}s</text>
     </svg>

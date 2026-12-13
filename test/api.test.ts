@@ -121,6 +121,10 @@ test('audio upload, list and delete', async () => {
   const demo = await j('/api/demo', { method: 'POST' });
   const up = await j(`/api/sessions/${demo.body.id}/audio`, { method: 'POST', headers: { 'content-type': 'audio/webm' }, body: new Uint8Array([1, 2, 3]) });
   assert.equal(up.body.bytes, 3);
+  const back = await fetch(`${app.base}/api/sessions/${demo.body.id}/audio`);
+  assert.equal(back.status, 200);
+  assert.match(back.headers.get('content-type') ?? '', /audio\/webm/);
+  assert.deepEqual([...new Uint8Array(await back.arrayBuffer())], [1, 2, 3]);
   const list = await j('/api/sessions');
   assert.ok(list.body.some((s: { id: string }) => s.id === demo.body.id));
   await j(`/api/sessions/${demo.body.id}`, { method: 'DELETE' });
@@ -129,4 +133,5 @@ test('audio upload, list and delete', async () => {
 
 test('rejects path tricks in session ids', async () => {
   assert.equal((await fetch(`${app.base}/api/sessions/..%2F..%2Fpackage`)).status, 404);
+  assert.equal((await fetch(`${app.base}/api/sessions/..%2F..%2Fpackage/audio`)).status, 404);
 });

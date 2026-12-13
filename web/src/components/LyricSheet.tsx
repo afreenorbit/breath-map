@@ -4,7 +4,7 @@ const SYMBOL: Record<BreathMark['kind'], string> = { kept: '’', add: '’', mo
 const LABEL: Record<BreathMark['kind'], string> = { kept: 'Good breath, keep it', add: 'Add a breath', move: 'Breathe here instead', ran_out: 'Ran out of air' };
 
 /** The lyrics on a paper sheet with breath marks between the words. */
-export function LyricSheet({ a, marks }: { a: Analysis; marks: BreathMark[] }) {
+export function LyricSheet({ a, marks, now }: { a: Analysis; marks: BreathMark[]; now?: number | null }) {
   return (
     <div className="paper">
       <h3>Your breath map</h3>
@@ -18,11 +18,11 @@ export function LyricSheet({ a, marks }: { a: Analysis; marks: BreathMark[] }) {
           </span>
         ));
         return (
-          <p key={line.index} className={`lyric-line${ranOut ? ' ran-out' : ''}`}>
+          <p key={line.index} className={`lyric-line${ranOut ? ' ran-out' : ''}${now != null && line.start != null && line.end != null && now >= line.start && now <= line.end + 0.3 ? ' playing' : ''}`}>
             <span className="num">{String(line.index + 1).padStart(2, '0')}</span>
             {at(0)}
             {line.words.map((w, k) => (
-              <span key={k}>{w.text}{at(k + 1)}{k < line.words.length - 1 ? ' ' : ''}</span>
+              <span key={k} className={now != null && w.start != null && w.end != null && now >= w.start && now < w.end + 0.15 ? 'word-now' : undefined}>{w.text}{at(k + 1)}{k < line.words.length - 1 ? ' ' : ''}</span>
             ))}
           </p>
         );

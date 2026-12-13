@@ -79,7 +79,7 @@ export function Landing() {
           <p className="lyric-line"><span className="num">1</span>Amazing grace, how sweet the sound <span className="mark kept">’<span className="tip">Good low breath. Keep it.</span></span></p>
           <p className="lyric-line"><span className="num">2</span>That saved <span className="mark add">’<span className="tip">Add a quick sip here so "like me" has air.</span></span> a wretch like me</p>
           <p className="lyric-line"><span className="num">3</span>I once was lost, <span className="mark kept">’<span className="tip">Your breath at the comma worked.</span></span> but now am found</p>
-          <p className="lyric-line ran-out"><span className="num">4</span>Was blind, but now I see <span className="mark ran_out">’<span className="tip">Ran out here. Air was at 6%.</span></span></p>
+          <p className="lyric-line ran-out"><span className="num">4</span>Was blind, but now I see <span className="mark ran_out">×<span className="tip">Ran out here. Air was at 6%.</span></span></p>
         </div>
       </section>
 

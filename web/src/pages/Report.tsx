@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RawSession } from '../../../shared/types';
 import { api } from '../lib/api';
 import { go } from '../lib/router';
@@ -30,6 +30,20 @@ export function Report({ id }: { id: string }) {
 export function ReportView({ s, onDeleted }: { s: RawSession; onDeleted: () => void }) {
   const id = s.id;
   const a = s.analysis!, c = s.coach!, st = a.stats;
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el) return;
+    let raf = 0;
+    const tick = () => { setNow(el.currentTime); if (!el.paused) raf = requestAnimationFrame(tick); };
+    const onPlay = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); };
+    const onSeeked = () => setNow(el.currentTime);
+    el.addEventListener('play', onPlay);
+    el.addEventListener('seeked', onSeeked);
+    return () => { cancelAnimationFrame(raf); el.removeEventListener('play', onPlay); el.removeEventListener('seeked', onSeeked); };
+  }, []);
+  const seek = (t: number) => { const el = audioRef.current; if (el) { el.currentTime = Math.max(0, t); void el.play(); } };
   let line: string | null = null;
   try { line = encouragement(st); } catch { line = null; }
   line ??= st.ranOutCount === 0 ? 'You had air for every line. Nice planning.' : `Here's where your air went, and where to breathe instead.`;
@@ -75,11 +89,18 @@ export function ReportView({ s, onDeleted }: { s: RawSession; onDeleted: () => v
             <span><span className="dot" style={{ background: 'var(--belly)' }} /> breath</span>
           </div>
         </div>
-        <Timeline a={a} duration={s.durationSec} />
+        <Timeline a={a} duration={s.durationSec} now={now} onSeek={s.audioFile ? seek : undefined} />
+        {s.audioFile && (
+          <div className="replay">
+            <span className="eyebrow">Replay your take</span>
+            <audio ref={audioRef} controls preload="metadata" src={`/api/sessions/${id}/audio`} />
+            <span className="faint">Click the timeline to jump. The current line and word light up on your lyric sheet.</span>
+          </div>
+        )}
       </div>
 
       <div className="grid-2" style={{ marginTop: 24, alignItems: 'start' }}>
-        <LyricSheet a={a} marks={c.marks} />
+        <LyricSheet a={a} marks={c.marks} now={now} />
         <div style={{ display: 'grid', gap: 16 }}>
           <div className="card">
             <div className="eyebrow">{c.by === 'agent' ? `AI coach · ${c.model}` : 'Coach (basic rules · add a Groq key for the AI coach)'}</div>
