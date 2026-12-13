@@ -15,12 +15,24 @@ export function Setup() {
   const [health, setHealth] = useState<Health | null>(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [upload, setUpload] = useState<number | null>(null);
   useEffect(() => { api.health().then(setHealth).catch(() => setHealth(null)); }, []);
 
   const start = async () => {
     setBusy(true); setErr('');
     try { const s = await api.create(title || 'Untitled song', lyrics); go(`/live/${s.id}`); }
     catch (e) { setErr((e as Error).message); setBusy(false); }
+  };
+
+  const fromVideo = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 400 * 1024 * 1024) { setErr('That video is over 400 MB. Trim it to the song (up to 3 minutes) and try again.'); return; }
+    setBusy(true); setErr(''); setUpload(0);
+    try {
+      const s = await api.create(title || file.name.replace(/\.[^.]+$/, ''), lyrics);
+      await api.uploadVideo(s.id, file, setUpload);
+      go(`/report/${s.id}`);
+    } catch (e) { setErr((e as Error).message); setBusy(false); setUpload(null); }
   };
 
   const f = health?.features;
@@ -65,6 +77,17 @@ export function Setup() {
         {health && !f?.presage && <div className="notice">No Presage key yet, so this take can only find your phrases from the microphone. Add PRESAGE_API_KEY to .env for breathing.</div>}
         {err && <div className="notice">{err}</div>}
         <button className="btn btn-primary" disabled={!agree || !lyrics.trim() || busy} onClick={start}>Continue to the camera</button>
+        <label className={`btn btn-ghost file-btn${!agree || !lyrics.trim() || busy ? ' disabled' : ''}`}>
+          <input type="file" accept="video/*" disabled={!agree || !lyrics.trim() || busy} onChange={(e) => void fromVideo(e.target.files?.[0])} />
+          Or analyse a video you already recorded
+        </label>
+        {upload !== null && (
+          <div className="upload">
+            <div className="share-track" style={{ background: 'var(--panel-strong)' }}><div className="share-fill" style={{ width: `${Math.round(upload * 100)}%`, marginLeft: 0, background: 'var(--gold)' }} /></div>
+            <span className="muted">{upload < 1 ? `Uploading ${Math.round(upload * 100)}%` : 'Reading your breaths and asking the coach… (about as long as the video)'}</span>
+          </div>
+        )}
+        <p className="faint" style={{ fontSize: 13, margin: 0 }}>Videos up to 3 minutes. Face the camera with your shoulders and chest in view. The video is read on this computer and then deleted; only its sound is kept for replay.</p>
       </div>
     </div>
   );

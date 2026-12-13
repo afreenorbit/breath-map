@@ -14,7 +14,8 @@ traced in Sentry: model calls, tool calls, token usage and errors.
 | Page | What it does |
 | --- | --- |
 | Home `#/` | What Breath Map is, an example marked-up lyric sheet, one click to open a sample report |
-| Sing `#/setup` → `#/live/<id>` | Paste lyrics, give consent, then sing: live chest/belly ribbon, positioning hints, loudness |
+| Sing `#/setup` → `#/live/<id>` | Paste lyrics, give consent, then sing: settle countdown, live chest/belly ribbon, live belly-share meter, breathing-signal status, positioning hints |
+| Recorded video (from Sing) | Or upload a video you already recorded (up to 3 min): its sound and breathing are read on your computer, then the video is deleted |
 | Report `#/report/<id>` | Air-left timeline, lyric sheet with breath marks, replay with the current word lit up, stats, coach summary, follow-up chat, practice plan, print, delete |
 | Breath trainer `#/practice` | Microphone-only hiss timer with a noise-floor calibration, steadiness score and a 5-second target ladder |
 | Progress `#/progress` | Run-outs, longest and average phrase, belly share and catch breaths charted across takes |
@@ -75,7 +76,7 @@ so you can paste it back when something fails.
 ## Tests
 
 ```bash
-npm test          # 39 tests (3 wait for your LaunchHacks code): analysis, coach rules, agent loop, live WebSocket, every page rendered, the check script
+npm test          # 44 tests (3 wait for your LaunchHacks code): analysis, coach rules, agent loop, live WebSocket, every page rendered, the check script
 npm run typecheck
 ```
 
@@ -137,7 +138,7 @@ Code map: `server/presage` (SDK, live and file), `server/analysis` (signal, phra
 
 - The camera and microphone turn on only after the consent step for each take, and off when you press Stop.
 - Video frames go only to the Breath Map server on the computer running it, which passes them to the Presage SDK.
-  Video is never saved. Presage's SDK talks to Presage's servers to check the API key and usage; its optional telemetry is off.
+  Live video is never saved. An uploaded video is deleted as soon as it has been read; its sound is kept for replay. Presage's SDK talks to Presage's servers to check the API key and usage; its optional telemetry is off.
 - The AI coach (Groq) receives breathing numbers and your lyrics, never video. If word timing is on, the audio recording is
   sent to Groq Whisper. Set `TRANSCRIBE_AUDIO=false` to keep audio local.
 - Sentry (if configured) receives the coach's steps: prompts, tool calls, token counts. No audio or video.

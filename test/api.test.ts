@@ -131,6 +131,30 @@ test('audio upload, list and delete', async () => {
   assert.equal((await fetch(`${app.base}/api/sessions/${demo.body.id}`)).status, 404);
 });
 
+test('recorded video: sound gives phrases and a playable recording, then a full report', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { mkdtempSync, readFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const path = await import('node:path');
+  const file = path.join(mkdtempSync(path.join(tmpdir(), 'bm-vid-')), 'take.mp4');
+  // 8 s test video whose sound is two sung "phrases" (0.5-3 s and 4.5-7 s) separated by silence.
+  const ff = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=size=160x120:rate=10:duration=8', '-f', 'lavfi', '-i', 'aevalsrc=0.5*sin(2*PI*440*t)*between(mod(t\\,4)\\,0.5\\,3):s=16000:d=8', '-shortest', '-c:v', 'mpeg4', '-c:a', 'aac', file]);
+  assert.equal(ff.status, 0, String(ff.stderr));
+  const created = await j('/api/sessions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: 'Video', lyrics: 'first line here\nsecond line here' }) });
+  const r = await fetch(`${app.base}/api/sessions/${created.body.id}/video?coach=rules`, { method: 'POST', headers: { 'content-type': 'video/mp4' }, body: readFileSync(file) });
+  const body = await r.json();
+  assert.equal(r.status, 200, JSON.stringify(body));
+  assert.equal(body.source, 'file');
+  assert.equal(body.analysis.phrases.length, 2);
+  assert.ok(Math.abs(body.durationSec - 8) < 0.5);
+  assert.equal(body.analysis.hasBreathing, false);
+  const audio = await fetch(`${app.base}/api/sessions/${created.body.id}/audio`);
+  assert.equal(audio.status, 200);
+  assert.match(audio.headers.get('content-type') ?? '', /audio\/wav/);
+  const bad = await fetch(`${app.base}/api/sessions/${created.body.id}/video`, { method: 'POST', headers: { 'content-type': 'video/mp4' }, body: new Uint8Array([1, 2, 3, 4]) });
+  assert.equal(bad.status, 422);
+});
+
 test('rejects path tricks in session ids', async () => {
   assert.equal((await fetch(`${app.base}/api/sessions/..%2F..%2Fpackage`)).status, 404);
   assert.equal((await fetch(`${app.base}/api/sessions/..%2F..%2Fpackage/audio`)).status, 404);

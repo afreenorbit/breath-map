@@ -11,6 +11,9 @@ import { makeSampleSession } from './demo/sample.js';
 import { PresageLive } from './presage/live.js';
 import { loadSdk } from './presage/sdk.js';
 import { analyzeTake } from './pipeline.js';
+import { hasFfmpeg, loadVideoIntoSession } from './video.js';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { audioPath, deleteSession, listSessions, loadSession, newId, saveAudio, saveSession } from './store.js';
 import { FRAME_HEADER_BYTES, type Health, type LiveClientMsg, type LiveServerMsg, type RawSession } from '../shared/types.js';
 
@@ -65,6 +68,28 @@ app.post('/api/sessions/:id/audio', express.raw({ type: () => true, limit: '30mb
   s.audioFile = path.basename(file);
   await saveSession(s);
   res.json({ ok: true, bytes: (req.body as Buffer).byteLength });
+});
+
+/** A video recorded earlier: read its sound and (with a key) breathing, then analyse it like a live take. */
+app.post('/api/sessions/:id/video', express.raw({ type: () => true, limit: '400mb' }), async (req, res) => {
+  const s = await loadSession(req.params.id);
+  if (!s) return void res.status(404).json({ error: 'not found' });
+  if (!hasFfmpeg()) return void res.status(400).json({ error: 'ffmpeg is needed to read videos. Install it (brew/apt/winget install ffmpeg) and restart.' });
+  const body = req.body as Buffer;
+  if (!body?.byteLength) return void res.status(400).json({ error: 'empty upload' });
+  const dir = await mkdtemp(path.join(tmpdir(), 'bm-video-'));
+  const file = path.join(dir, 'take');
+  try {
+    await writeFile(file, body);
+    await loadVideoIntoSession(s, file);
+    await analyzeTake(s, { agent: req.query.coach !== 'rules' });
+    await saveSession(s);
+    res.json(s);
+  } catch (err) {
+    res.status(422).json({ error: err instanceof Error ? err.message : String(err) });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 /** Plays the take back on the report (local only). */
