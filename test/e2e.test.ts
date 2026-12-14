@@ -66,3 +66,38 @@ test('npm run check: a failing key shows FAIL with the error but not the key', a
 
 
 
+
+test('npm run check: Adaption steps use only free calls, and a trained coach is scored', async () => {
+  const plan = JSON.stringify({
+    summary: 'It looks like you run out on "That saved a wretch like me". Take a low breath after "saved".',
+    focus: ['Low breath after "saved"'],
+    marks: [{ line: 1, after_word: 2, kind: 'add', note: 'Low sip here' }],
+    drills: [{ drill_id: 'hiss_count', why: 'Longer air' }, { drill_id: 'belly_book', why: 'Belly breaths' }],
+  });
+  const fake = await fakeServer((r) => {
+    if (r.method === 'GET' && r.url === '/api/v1/autoscientist/models') return { json: { models: [{ id: 'meta-llama/Llama-3.2-3B-Instruct', display_name: 'Llama 3.2 3B', methods: ['instruction'], training_types: ['lora'] }] } };
+    if (r.method === 'POST' && r.url === '/api/v1/datasets/invent') {
+      const b = JSON.parse(r.body);
+      return b.estimate === true ? { json: { estimate: true, id: null, name: 'x', estimated_credits: 1, available_credits: 4200 } } : { status: 500, json: { error: 'spent credits' } };
+    }
+    if (r.method === 'POST' && r.url === '/local/v1/chat/completions') return { json: { id: 'c', object: 'chat.completion', model: 'breath-coach', choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: plan } }], usage: { prompt_tokens: 400, completion_tokens: 100 } } };
+    return { status: 404, json: {} };
+  });
+  const cwd = mkdtempSync(path.join(tmpdir(), 'bm-check-'));
+  try {
+    const run = await new Promise<{ status: number | null; out: string }>((resolve) => {
+      const child = spawn(process.execPath, ['--import', 'tsx', path.join(root, 'scripts/e2e.ts'), '--skip-presage'], {
+        cwd: root, env: { E2E_REPORT: path.join(cwd, 'e2e-report.txt'), PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', DOTENV_CONFIG_PATH: path.join(cwd, 'none.env'),
+          ADAPTION_KEY: 'adaption-secret-value', ADAPTION_BASE_URL: `http://127.0.0.1:${fake.port}/api/v1`, ADAPTION_TRAINED_URL: `http://127.0.0.1:${fake.port}/local/v1` },
+      });
+      let out = '';
+      child.stdout.on('data', (d: Buffer) => (out += d));
+      child.stderr.on('data', (d: Buffer) => (out += d));
+      child.on('exit', (status: number | null) => resolve({ status, out }));
+    });
+    assert.match(run.out, /PASS\s+Adaption key works \(free calls only\): 4200 credits available · AutoScientist can train 1 models/);
+    assert.match(run.out, /PASS\s+Trained coach writes a plan \(AutoScientist checkpoint\): breath-coach · 1 marks · 2 drills · plan score 0\.\d\d/);
+    assert.ok(!fake.seen.some((r) => r.url === '/api/v1/datasets/invent' && JSON.parse(r.body).estimate !== true), 'no paid call');
+    assert.ok(!run.out.includes('adaption-secret-value'));
+  } finally { await fake.close(); }
+});

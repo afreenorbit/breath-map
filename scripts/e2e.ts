@@ -27,11 +27,15 @@ import { analyze } from '../server/analysis/analyze.js';
 import { runCoachAgent } from '../server/coach/agent.js';
 import { transcribeWords } from '../server/transcribe.js';
 import { findPython, PYTHON_MISSING } from './lib/python.js';
+import { AdaptionApi } from '../server/adaption/api.js';
+import { runTrainedCoach } from '../server/adaption/trainedCoach.js';
+import { planFromReport } from '../server/adaption/plan.js';
+import { scorePlan } from '../server/adaption/score.js';
 
 const reportPath = process.env.E2E_REPORT ?? 'e2e-report.txt';
 const { values: opt } = parseArgs({ options: { video: { type: 'string' }, vocal: { type: 'string' }, fetch: { type: 'boolean', default: false }, 'skip-presage': { type: 'boolean', default: false } } });
 
-const secrets = [config.presageApiKey, config.groqApiKey, config.sentryDsn, ...(config.sentryDsn ? [new URL(config.sentryDsn).username] : [])].filter((s) => s && s.length >= 6);
+const secrets = [config.presageApiKey, config.groqApiKey, config.sentryDsn, config.adaptionApiKey, config.adaptionTrainedKey, ...(config.sentryDsn ? [new URL(config.sentryDsn).username] : [])].filter((s) => s && s.length >= 6);
 const mask = (s: string) => secrets.reduce((acc, k) => acc.split(k).join('***'), s);
 const lines: string[] = [];
 const say = (s = '') => { const m = mask(s); lines.push(m); console.log(m); };
@@ -151,6 +155,22 @@ async function main() {
       return [r.by === 'agent' && r.marks.length > 0 ? 'PASS' : 'FAIL', d];
     });
   }
+
+  // ---- Adaption (optional: only when its settings are in .env; nothing here spends credits)
+  if (config.adaptionApiKey) await step('Adaption key works (free calls only)', async () => {
+    const api = new AdaptionApi(config.adaptionApiKey, config.adaptionBaseUrl);
+    const { models } = await api.trainingModels();
+    const quote = await api.invent({ rows: 1, estimate: true });
+    return ['PASS', `${quote.available_credits} credits available · AutoScientist can train ${models.length} models`];
+  });
+  if (config.adaptionTrainedUrl) await step('Trained coach writes a plan (AutoScientist checkpoint)', async () => {
+    const s = makeSampleSession('e2e-trained');
+    const a = analyze(s);
+    const r = await runTrainedCoach(s.id, a);
+    if (r.by !== 'agent') return ['FAIL', `the trained coach did not answer with a plan (${r.run?.error ?? 'no reply'}); check ADAPTION_TRAINED_URL and that the model server is running`];
+    const score = scorePlan(JSON.stringify(planFromReport(r)), a);
+    return ['PASS', `${r.model} · ${r.marks.length} marks · ${r.drills.length} drills · plan score ${score.total.toFixed(2)} · ${((r.run?.latencyMs ?? 0) / 1000).toFixed(1)} s`];
+  });
 
   // ---- Sentry
   if (!config.sentryDsn) record('Sentry receives the agent trace', 'FAIL', 'SENTRY_DSN is missing in .env');
