@@ -1,5 +1,6 @@
 /**
- * Takes the README screenshots of every page, using the simulated sample session.
+ * Takes the README screenshots of every page. The sample song is coached by the real Groq agent
+ * when GROQ_API_KEY is set on the server (otherwise by the rule coach).
  *   npm run build && npm start        (in one terminal)
  *   npx playwright install chromium   (once)
  *   node scripts/screenshots.mjs [baseUrl]
@@ -8,14 +9,17 @@
 const mod = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const { chromium } = mod.default ?? mod;
 const base = process.argv[2] ?? 'http://localhost:8787';
-const out = new URL('../docs/screenshots/', import.meta.url).pathname;
+// fileURLToPath, not .pathname, so Windows gets C:\... rather than /C:/...
+const { fileURLToPath } = await import('node:url');
+const out = fileURLToPath(new URL('../docs/screenshots/', import.meta.url));
 
 const browser = await chromium.launch({ ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}), args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 page.on('pageerror', (e) => console.error('page error:', e.message));
 page.on('console', (m) => m.type() === 'error' && console.error('console:', m.text()));
 
-const demo = await (await fetch(`${base}/api/demo`, { method: 'POST' })).json();
+const demo = await (await fetch(`${base}/api/demo?coach=agent`, { method: 'POST' })).json();
+console.log('sample coached by', demo.coach?.by, demo.coach?.run?.outcome ?? '');
 const shots = [
   ['home', '#/', true],
   ['how-it-works', '#/how', true],
@@ -26,6 +30,7 @@ const shots = [
   ['progress', '#/progress', false],
   ['sessions', '#/sessions', false],
   ['privacy', '#/privacy', false],
+  ['agent-runs', '#/agent', true],
 ];
 for (const [name, hash, full] of shots) {
   await page.goto(`${base}/${hash}`);
