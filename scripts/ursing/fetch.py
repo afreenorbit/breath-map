@@ -136,6 +136,11 @@ def progress(e, done):
     print(f"\r  {e['name']}  {done / 1e6:7.1f} / {e['csize'] / 1e6:.1f} MB  ({pct:4.1f}%)", end="", flush=True)
 
 
+def is_mac_junk(name):
+    parts = name.replace("\\", "/").split("/")
+    return "__MACOSX" in parts or parts[-1].startswith("._")
+
+
 def safe_dest(name):
     parts = [p for p in name.replace("\\", "/").split("/") if p not in ("", ".", "..")]
     return os.path.join(OUT, *parts)
@@ -153,7 +158,8 @@ def main():
         ap.print_help(); return
     src = Source(a.source)
     print(f"Dataset zip: {src.size / 1e9:.2f} GB. Reading its table of contents…")
-    entries = [e for e in central_directory(src) if not e["name"].endswith("/")]
+    # Skip folders and the macOS metadata the zip carries (__MACOSX/, ._ files): they are not media.
+    entries = [e for e in central_directory(src) if not e["name"].endswith("/") and not is_mac_junk(e["name"])]
     if a.list:
         for e in entries:
             if e["name"].lower().endswith(MEDIA):
