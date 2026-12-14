@@ -18,6 +18,8 @@
     "ursing:list": "tsx scripts/ursing/run.ts --list",
     "ursing:fetch": "tsx scripts/ursing/run.ts",
     "ursing:check": "tsx scripts/ursing/check.ts",
+    "ursing:fixture": "tsx scripts/ursing/fixture.ts",
+    "quality": "tsx --import ./server/instrument.ts scripts/quality.ts",
     "check": "tsx --import ./server/instrument.ts scripts/e2e.ts",
     "screenshots": "node scripts/screenshots.mjs"
   },
