@@ -133,7 +133,7 @@ npm run screenshots                        # terminal 2: home, how it works, imp
 3. **Breaths.** Traces resampled to 10 Hz and detrended; each trace's sign is checked against the singing; inhales found
    with hysteresis; quick or shallow ones are catch breaths. An air-left curve marks phrases that ran out.
 4. **Words.** Groq Whisper word timings matched to the lyrics, or syllable spreading without it.
-5. **Coach agent.** Groq (`openai/gpt-oss-120b`) in a tool loop of up to 8 rounds with six tools
+5. **Coach agent.** Groq (`openai/gpt-oss-120b`) in a tool loop of up to 12 rounds with six tools
    (`get_overview`, `find_problem_spots`, `get_line_detail`, `place_breath_mark`, `prescribe_drill`, `finish`). Marks are
    validated against the real words. On model errors it retries with a fallback model, then falls back to rules.
 6. **Sentry.** Analysing a take is one trace: `breath_map.analyze_take` → `breath_map.transcribe`, `breath_map.breath_analysis`

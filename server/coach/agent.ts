@@ -21,7 +21,7 @@ import { findProblems } from './context.js';
 const FINISH_ONLY = TOOL_DEFS.filter((t) => t.function.name === 'finish');
 
 const AGENT = 'breath_coach';
-const MAX_ROUNDS = 8;
+const MAX_ROUNDS = 12;
 const FALLBACK_MODEL = 'llama-3.3-70b-versatile';
 
 const SYSTEM = `You are Breath Map's singing breath coach. A singer just sang a song in front of their camera.
@@ -74,6 +74,7 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
       const t0 = performance.now();
       const tools: AgentRun['tools'] = [];
       let fallbackFrom: string | undefined;
+      let rejected: string | undefined;
       const run = (outcome: AgentRun['outcome'], error?: string): AgentRun => ({
         latencyMs: Math.round(performance.now() - t0), rounds, model, fallbackFrom, tools,
         inputTokens: inTok, outputTokens: outTok, costUsd: estimateCost(model, inTok, outTok), outcome, error,
@@ -84,6 +85,9 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
           let res: Groq.Chat.Completions.ChatCompletion;
           rounds++;
           if (round === MAX_ROUNDS - 1) forced = true;
+          // The model works one tool per round and does not know the budget, so tell it near the end.
+          if (round === MAX_ROUNDS - 3) messages.push({ role: 'user', content: 'You have 3 turns left. Place your remaining breath marks and drills now (several tool calls per turn is fine), then call finish.' });
+          if (forced) messages.push({ role: 'user', content: 'This is your last turn. Call finish now with your summary and focus points.' });
           try {
             res = await groq.chat.completions.create({
               model,
@@ -105,7 +109,7 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
               continue;
             }
             // A rejected forced finish should not throw away the marks and drills already placed.
-            if (forced && isToolUseRejected(err)) break;
+            if (forced && isToolUseRejected(err)) { rejected = (err as Error).message.slice(0, 200); break; }
             throw err;
           }
           inTok += res.usage?.prompt_tokens ?? 0;
@@ -133,7 +137,7 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
         console.warn('[coach] agent failed, using rule-based coach:', err instanceof Error ? err.message : err);
         return { ...ruleCoach(a), traceId: agentSpan.spanContext().traceId, run: run('failed', err instanceof Error ? err.message.slice(0, 200) : String(err)) };
       }
-      const r = run(draft.finished ? (forced ? 'forced_finish' : 'finished') : 'gave_up');
+      const r = run(draft.finished ? (forced ? 'forced_finish' : 'finished') : 'gave_up', rejected);
 
       agentSpan.setAttributes({
         'gen_ai.response.model': model,
