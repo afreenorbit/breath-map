@@ -1,26 +1,21 @@
-# Draft for the Sentry challenge post (DEV, #sentrychallenge)
+# Sentry agent tracing in Breath Map
 
-The rules ask for: the agent's setup, its performance (latency, tokens, cost), what went wrong and how you
-debugged and fixed it, plus Sentry traces and screenshots, and a demo. This draft follows that order.
-Everything in [brackets] is for you to fill in from your own runs: run `npm run check`, analyse two or
-three real takes, then copy the numbers from the app's **Agent runs** page (`#/agent`) and take the
-screenshots from Sentry. Write the post in your own words; this is a scaffold, not the post.
-
----
+How the breath coach agent is set up, how each take is traced in Sentry, how its performance is measured,
+and the failure paths the traces make visible.
 
 ## What the agent does
 
 Breath Map watches a singer's chest and belly breathing through the webcam (Presage SmartSpectra) and
 hears their phrases through the microphone. The **breath coach agent** then reads that take and writes
-breath marks onto the singer's own lyric sheet: keep this breath, breathe here instead, you ran out here.
+breath marks onto the singer's own lyric sheet: keep this breath, breathe here instead, ran out here.
 
 It can't see the raw data. It has to ask for it through tools, so every claim it makes is backed by a
-tool call you can inspect in the trace:
+tool call that can be inspected in the trace:
 
 | Tool | What it returns or does |
 | --- | --- |
-| `get_overview` | song-level numbers: phrases, breaths, how often you ran out, belly share |
-| `find_problem_spots` | lines where you ran out, caught breaths, or breathed from the chest |
+| `get_overview` | song-level numbers: phrases, breaths, how often the singer ran out, belly share |
+| `find_problem_spots` | lines where the singer ran out, caught breaths, or breathed from the chest |
 | `get_line_detail` | one line's words, phrases, air at start and end, the breath before it |
 | `place_breath_mark` | writes a mark onto the lyric sheet (validated: the line and word must exist) |
 | `prescribe_drill` | picks a drill from a fixed library (it can't invent exercises) |
@@ -49,32 +44,20 @@ Every `invoke_agent` span also carries the run's outcome, tool error count and e
 app's own Agent runs page shows the same numbers with a link straight to each trace (`SENTRY_TRACE_URL`),
 so a singer's report and its trace are one click apart.
 
-[Screenshot: the trace waterfall for one take]
-[Screenshot: Insights → AI → Agents, showing the breath_coach agent]
-
 ## Performance
 
-From the Agent runs page after [N] real takes:
+The Agent runs page (`#/agent`) reports, per coaching run: time, tokens in and out, estimated cost
+(list price for gpt-oss-120b, $0.33 in / $0.71 out per million tokens) and tool calls, including failed ones.
+Time is dominated by the number of model rounds, not the tools, which take about a millisecond each.
 
-| | |
-| --- | --- |
-| Median time per coaching run | [x s] (p95 [y s]) |
-| Tokens per run | [n] |
-| Estimated cost per run | [$x] (list price for gpt-oss-120b, $0.33 in / $0.71 out per million tokens) |
-| Tool calls per run | [n], of which [k%] failed |
+## Failure paths, and how the traces show them
 
-[One or two sentences on what dominates the time: usually the number of model rounds, not the tools,
-which take about a millisecond each.]
-
-## What went wrong, and how the traces showed it
-
-These are the failure paths the agent hits and how each one looks in Sentry. They are built in and tested against a scripted
-fake model (`test/api.test.ts`); replace or add to them with what you actually saw in your real traces.
+Each of these is built in and tested against a scripted stand-in for the model (`test/api.test.ts`).
 
 1. **The model asks about a line that doesn't exist.** It sometimes calls `get_line_detail` with a line
    number past the end of the song. If that threw, the whole coaching run would fall over. Instead the
    tool answers with an error (`No line 99. Lines are 0..7.`), the `execute_tool` span is marked as
-   an error with that message, and the model corrects itself on the next round. In the trace you see one
+   an error with that message, and the model corrects itself on the next round. The trace shows one
    red tool span followed by a good one.
 2. **The model never calls `finish`.** It keeps reading data and never writes the summary. The trace shows
    round after round of read-only tools. Fix: on the last allowed round the agent forces `tool_choice` to
@@ -82,13 +65,11 @@ fake model (`test/api.test.ts`); replace or add to them with what you actually s
 3. **A mark in the wrong place.** `place_breath_mark` checks the line and word index, so a mark can't land
    in the middle of nowhere. The rejected call is visible in its span with the arguments the model sent.
 4. **The model is unavailable.** A 404 or "decommissioned" error switches to the fallback model once and
-   records `breath_map.model_fallback` on the agent span, so you can count how often it happens.
+   records `breath_map.model_fallback` on the agent span, so these switches can be counted.
 5. **Groq is down.** The agent span ends with an error and the exception is captured, and the singer still
    gets a report from the rule-based coach. The outcome on the Agent runs page is `failed`.
 
-[Add one story of your own here: a trace that surprised you, what you changed, and the trace after the fix.]
+## Trying it
 
-## Try it
-
-[Demo video link] · [Repo link] · No login needed. Without keys it runs in a reduced mode; with a Groq key and
-a Sentry DSN in `.env`, `npm run check` sends a full trace and prints its id.
+No login needed. Without keys Breath Map runs in a reduced mode; with a Groq key and a Sentry DSN in `.env`,
+`npm run check` sends a full trace and prints its id.

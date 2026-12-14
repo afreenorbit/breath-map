@@ -1,8 +1,8 @@
 # Breath Map
 
-**See every breath you sing.** Sing to your laptop camera. Breath Map reads your chest and belly breathing from the video
-(Presage SmartSpectra), finds where you ran out of air, and pencils breath marks onto your lyrics, like a voice teacher would.
-An AI coach agent (Groq) goes through your take line by line and picks drills for what went wrong. Every coaching run is
+**See every breath you sing.** A singer sings to a laptop camera. Breath Map reads their chest and belly breathing from the video
+(Presage SmartSpectra), finds where they ran out of air, and pencils breath marks onto their lyrics, like a voice teacher would.
+An AI coach agent (Groq) goes through the take line by line and picks drills for what went wrong. Every coaching run is
 traced in Sentry: model calls, tool calls, token usage and errors.
 
 ![How Breath Map works](docs/architecture.svg)
@@ -13,26 +13,26 @@ traced in Sentry: model calls, tool calls, token usage and errors.
 
 | Page | What it does |
 | --- | --- |
-| Home `#/` | A 3D breathing hero (three.js: belly fills, sound rises as you sing; flat fallback without WebGL), an example marked-up lyric sheet, one click to open a sample report |
+| Home `#/` | A 3D breathing hero (three.js: the belly fills and sound rises with the singing; flat fallback without WebGL), an example marked-up lyric sheet, one click to open a sample report |
 | Sing `#/setup` → `#/live/<id>` | Paste lyrics, give consent, then sing: settle countdown, live chest/belly ribbon, live belly-share meter, breathing-signal status, positioning hints |
-| Recorded video (from Sing) | Or upload a video you already recorded (up to 3 min): its sound and breathing are read on your computer, then the video is deleted |
-| Report `#/report/<id>` | Air-left timeline and a 3D air landscape you can turn (playhead follows replay), lyric sheet with breath marks, replay with the current word lit up, stats, coach summary, follow-up chat, practice plan, print, "Send to your teacher" (one self-contained HTML handout with the marked lyrics, air chart and plan, no video or audio), compare with another take, delete |
-| Practise a line `#/drill/<id>/<line>` | Sing one line into the mic: a pace guide walks the words, it hears where you breathed and scores you against the coach's marks (placement, steady tone, fading out), with your tries per line |
+| Recorded video (from Sing) | An already recorded video (up to 3 min) can be uploaded instead: its sound and breathing are read on the local machine, then the video is deleted |
+| Report `#/report/<id>` | Air-left timeline and a 3D air landscape that turns (playhead follows replay), lyric sheet with breath marks, replay with the current word lit up, stats, coach summary, follow-up chat, practice plan, print, "Send to your teacher" (one self-contained HTML handout with the marked lyrics, air chart and plan, no video or audio), compare with another take, delete |
+| Practise a line `#/drill/<id>/<line>` | The singer sings one line into the mic: a pace guide walks the words, it hears where they breathed and scores the try against the coach's marks (placement, steady tone, fading out), with tries kept per line |
 | Breath trainer `#/practice` | Microphone-only hiss timer with a noise-floor calibration, steadiness score and a 5-second target ladder |
 | Progress `#/progress` | Run-outs, longest and average phrase, belly share and catch breaths charted across takes |
-| Compare two takes `#/compare/<id>/<id>` | Pick another take from a report: every line side by side, matched by its words, with both air curves stretched to the same width, a verdict per line (better, same, needs work) and what changed in your numbers |
+| Compare two takes `#/compare/<id>/<id>` | Pick another take from a report: every line side by side, matched by its words, with both air curves stretched to the same width, a verdict per line (better, same, needs work) and what changed in the numbers |
 | Agent runs `#/agent` | The coach agent's report card: time, tokens, estimated cost and failed tool calls per run, each with its Sentry trace id |
 | How it works `#/how` | The pipeline, the coach agent's tools and the Sentry trace shape, for judges and curious singers |
-| Impact `#/impact` | Who it helps, before/after, and what we don't claim |
+| Impact `#/impact` | Who it helps, before/after, and what it doesn't claim |
 | Consent and data `#/privacy` | Exactly where camera, audio, lyrics and traces go, and how to delete them |
 
-## Quick start
+## Running locally
 
-Needs **Node 20+**. Presage's SDK runs on Apple Silicon Macs, Linux x64/arm64 and Windows x64.
+Requires **Node 20+**. Presage's SDK runs on Apple Silicon Macs, Linux x64/arm64 and Windows x64.
 
 ```bash
 npm install
-cp .env.example .env      # then fill in the keys below
+cp .env.example .env      # keys listed below
 npm run dev               # server on :8787, web app on http://localhost:5173
 ```
 
@@ -40,14 +40,14 @@ Production-style: `npm run build && npm start`, then open http://localhost:8787.
 
 ### On Windows
 
-- **Visual C++ runtime.** Presage's Windows runtime needs a recent Microsoft Visual C++ Redistributable for Visual Studio 2015-2022 (x64). Install the latest one from Microsoft's "Latest supported Visual C++ Redistributable downloads" page, or run `winget install Microsoft.VCRedist.2015+.x64`, then open a new terminal. Without it the SDK reports "could not load packaged runtime … smartspectra_capi.dll".
-- **Media Feature Pack** on "N" editions of Windows: Settings > Apps > Optional features > Add a feature > Media Feature Pack.
-- **Not in OneDrive.** Keep the project in a plain folder such as `C:\dev\breath-map`, since OneDrive can keep files online-only.
-- **Python 3** for the dataset download (`--fetch`, `npm run ursing:fetch`): from python.org or `winget install Python.Python.3.12`. The scripts try `python3`, `python` and `py -3`.
+- **Visual C++ runtime.** Presage's Windows runtime depends on a recent Microsoft Visual C++ Redistributable for Visual Studio 2015-2022 (x64), available from Microsoft's "Latest supported Visual C++ Redistributable downloads" page or with `winget install Microsoft.VCRedist.2015+.x64` (a new terminal picks it up). Without it the SDK reports "could not load packaged runtime … smartspectra_capi.dll".
+- **Media Feature Pack** is required on "N" editions of Windows (Settings > Apps > Optional features > Add a feature).
+- **Outside OneDrive.** The project runs best from a plain folder such as `C:\dev\breath-map`, since OneDrive can keep files online-only.
+- **Python 3** is used for the dataset download (`--fetch`, `npm run ursing:fetch`). The scripts look for `python3`, `python` and `py -3`.
 
 `npm run check` names any missing piece and its fix when the Presage SDK won't load.
 
-Everything works without keys in a reduced mode, so you can look around first:
+Without keys everything runs in a reduced mode:
 the **sample song** on the home page is a simulated take (clearly labelled), the breath trainer needs only a microphone,
 and without a Groq key the coach falls back to built-in rules.
 
@@ -57,18 +57,18 @@ and without a Groq key the coach falls back to built-in rules.
 | --- | --- | --- | --- |
 | `PRESAGE_API_KEY` | Presage developer portal (linked from the Presage challenge page) | Chest and belly breathing from the camera | Phrases from the microphone only |
 | `GROQ_API_KEY` | https://console.groq.com/keys | AI coach agent, follow-up chat, Whisper word timing | Rule-based coach, syllable-based word timing |
-| `SENTRY_DSN` | Sentry → your project → Settings → Client Keys (DSN) | Traces of every coaching run | No tracing |
+| `SENTRY_DSN` | Sentry project → Settings → Client Keys (DSN) | Traces of every coaching run | No tracing |
 
 Optional: `GROQ_MODEL` (default `openai/gpt-oss-120b`), `GROQ_PRICE_IN` and `GROQ_PRICE_OUT` (US$ per million tokens, for cost estimates on other models), `GROQ_WHISPER_MODEL`, `TRANSCRIBE_AUDIO=false` to keep audio
-on your computer, `SENTRY_RECORD_AI_IO=false` to keep prompt text out of Sentry, `SENTRY_TRACE_URL` (open any trace in Sentry, copy its address and put `{trace}` where the trace id was; reports, the Agent runs page and `npm run check` then link straight to each run's trace), `PRESAGE_TELEMETRY` (off by default), `PRESAGE_PULSE=true` to also read heart rate from the camera and show how your nerves settle over a take (off by default, practice only), `PORT`.
+on the local machine, `SENTRY_RECORD_AI_IO=false` to keep prompt text out of Sentry, `SENTRY_TRACE_URL` (any trace's address in Sentry with `{trace}` in place of the trace id; reports, the Agent runs page and `npm run check` then link straight to each run's trace), `PRESAGE_TELEMETRY` (off by default), `PRESAGE_PULSE=true` to also read heart rate from the camera and show how nerves settle over a take (off by default, practice only), `PORT`.
 
-## Check everything works with your keys (one command)
+## End-to-end check (one command)
 
 ```bash
-npm run check -- --fetch     # first time: also downloads one URSing song to test Presage on (a few minutes)
-npm run check                # after that
-npm run check -- --video my-take.mp4   # or use your own 30-60 s clip of you singing
-npm run check -- --skip-presage        # don't spend Presage credits
+npm run check -- --fetch     # first run: also downloads one URSing song to test Presage on (a few minutes)
+npm run check                # later runs
+npm run check -- --video my-take.mp4   # any 30-60 s clip of someone singing
+npm run check -- --skip-presage        # skips Presage, so no credits are used
 ```
 
 It runs each real step and prints `PASS`, `FAIL`, `WARN` or `SKIP` with the error:
@@ -82,8 +82,7 @@ It runs each real step and prints `PASS`, `FAIL`, `WARN` or `SKIP` with the erro
 7. Sentry receives the agent trace (it prints the trace id to search for in Sentry → Traces or Insights → AI → Agents)
 8. The app server starts and serves a report
 
-Key values are never printed: they are masked even inside error messages. The output is also saved to `e2e-report.txt`,
-so you can paste it back when something fails.
+Key values are never printed: they are masked even inside error messages. The output is also saved to `e2e-report.txt`.
 
 ## Tests
 
@@ -99,7 +98,7 @@ token usage, and Sentry's automatic Groq chat span, and that no key ever appears
 ## Testing on real singers: the URSing dataset
 
 The [URSing dataset](https://doi.org/10.5281/zenodo.6404999) (University of Rochester, CC BY 4.0) has videos of singers with
-isolated vocal tracks. The zip is 16.8 GB, so the fetch script reads only the files you ask for:
+isolated vocal tracks. The zip is 16.8 GB, so the fetch script downloads only the requested files:
 
 ```bash
 npm run ursing:list                          # list songs
@@ -108,11 +107,11 @@ npm run ursing:check -- --dir scripts/ursing/clips/<song>   # Presage breaths vs
 npm run ursing:check -- --dir scripts/ursing/clips/<song> --save-session   # open the result as a report
 ```
 
-`--save-traces out.json` keeps Presage's output and `--traces out.json` reuses it, so you only spend credits once.
+`--save-traces out.json` keeps Presage's output and `--traces out.json` reuses it, so credits are spent only once.
 
 ## Screenshots
 
-Screenshots go in `docs/screenshots/`. To take them (needs a browser, so run it on your laptop):
+Screenshots live in `docs/screenshots/` and are taken with Playwright:
 
 ```bash
 npm run build && npm start                 # terminal 1
@@ -133,7 +132,7 @@ npm run screenshots                        # terminal 2: home, how it works, imp
 2. **Microphone → phrases.** Loudness at 50 Hz, a threshold between noise floor and loud singing, short gaps merged.
 3. **Breaths.** Traces resampled to 10 Hz and detrended; each trace's sign is checked against the singing; inhales found
    with hysteresis; quick or shallow ones are catch breaths. An air-left curve marks phrases that ran out.
-4. **Words.** Groq Whisper word timings matched to your lyrics, or syllable spreading without it.
+4. **Words.** Groq Whisper word timings matched to the lyrics, or syllable spreading without it.
 5. **Coach agent.** Groq (`openai/gpt-oss-120b`) in a tool loop of up to 8 rounds with six tools
    (`get_overview`, `find_problem_spots`, `get_line_detail`, `place_breath_mark`, `prescribe_drill`, `finish`). Marks are
    validated against the real words. On model errors it retries with a fallback model, then falls back to rules.
@@ -148,10 +147,10 @@ Code map: `server/presage` (SDK, live and file), `server/analysis` (signal, phra
 
 ## Consent and data handling
 
-- The camera and microphone turn on only after the consent step for each take, and off when you press Stop.
+- The camera and microphone turn on only after the consent step for each take, and off when the singer presses Stop.
 - Video frames go only to the Breath Map server on the computer running it, which passes them to the Presage SDK.
   Live video is never saved. An uploaded video is deleted as soon as it has been read; its sound is kept for replay. Presage's SDK talks to Presage's servers to check the API key and usage; its optional telemetry is off.
-- The AI coach (Groq) receives breathing numbers and your lyrics, never video. If word timing is on, the audio recording is
+- The AI coach (Groq) receives breathing numbers and the lyrics, never video. If word timing is on, the audio recording is
   sent to Groq Whisper. Set `TRANSCRIBE_AUDIO=false` to keep audio local.
 - Sentry (if configured) receives the coach's steps: prompts, tool calls, token counts. No audio or video.
   `SENTRY_RECORD_AI_IO=false` keeps prompt and response text out.
@@ -160,8 +159,7 @@ Code map: `server/presage` (SDK, live and file), `server/analysis` (signal, phra
 
 ## Support score, warm-up and report line
 
-These three pieces were left as marked stubs for LaunchHacks V's own-code rule. The organizers confirmed that
-AI coding tools may be used, so they are now written (with Claude) and tested in `test/yourCode.test.ts`:
+Three pieces turn a take's numbers into the score and the words at the top of each report. They are tested in `test/yourCode.test.ts`:
 
 | File | What it does |
 | --- | --- |
@@ -181,4 +179,4 @@ AI coding tools may be used, so they are now written (with Claude) and tested in
 - "Amazing Grace" lyrics (John Newton, 1779) are in the public domain.
 - Fonts: Fraunces, Inter and JetBrains Mono (SIL Open Font License), self-hosted via Fontsource.
 
-See [docs/judging.md](docs/judging.md) for how Breath Map maps to each hackathon's criteria, [docs/sentry-post.md](docs/sentry-post.md) for a draft of the Sentry write-up, and [docs/demo-video.md](docs/demo-video.md) for the demo shot list.
+See [docs/judging.md](docs/judging.md) for how Breath Map maps to each hackathon's criteria, [docs/sentry-tracing.md](docs/sentry-tracing.md) for the Sentry agent tracing write-up, and [docs/demo-video.md](docs/demo-video.md) for the demo outline.
