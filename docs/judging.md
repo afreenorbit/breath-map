@@ -18,8 +18,7 @@ Skill**. The rubric gives each a 0-5, 5-10, 10-15 and 15-20 band. The top band, 
 The rules page's text also asks "Could the project be further developed into a venture?": that sits under Impact above.
 
 Rules met:
-- **Code written during the event,** with the commit history showing the work inside the window. The organizers confirmed that AI coding tools may be used.
-- **AI tools cited:** the README's "AI tools used" section lists them, and says which parts are Breath Map's own and which are services it calls.
+- **Code written during the event,** with the commit history showing the work inside the window.
 - **Submission:** a demo video and this repository.
 
 ## Presage SmartSpectra challenge (DEV) · due 27 Dec, 11:59 PM PST (28 Dec, 1:29 PM IST)
