@@ -22,6 +22,7 @@ test('npm run check: passes with working keys, never prints key values, Sentry g
           PRESAGE_API_KEY: 'presage-secret-value', GROQ_API_KEY: 'groq-secret-value',
           GROQ_BASE_URL: `http://127.0.0.1:${groq.port}`, GROQ_MODEL: 'fake-model', TRANSCRIBE_AUDIO: 'false',
           SENTRY_DSN: `http://sentrypublickey@127.0.0.1:${sentry.port}/1`,
+          SENTRY_TRACE_URL: 'https://example-org.sentry.io/explore/traces/trace/{trace}/',
         },
       });
       let out = '';
@@ -32,7 +33,7 @@ test('npm run check: passes with working keys, never prints key values, Sentry g
     assert.equal(run.status, 0, run.out.slice(-1500));
     assert.match(run.out, /PASS\s+Groq answers/);
     assert.match(run.out, /PASS\s+AI coach agent .*agent · fake-model · 2 marks · 1 drills/);
-    assert.match(run.out, /PASS\s+Sentry receives the agent trace: trace [0-9a-f]{32}/);
+    assert.match(run.out, /PASS\s+Sentry receives the agent trace: trace [0-9a-f]{32} sent\. Open it: https:\/\/example-org\.sentry\.io\/explore\/traces\/trace\/[0-9a-f]{32}\//);
     for (const secret of ['presage-secret-value', 'groq-secret-value', 'sentrypublickey']) assert.ok(!run.out.includes(secret), `leaked ${secret}`);
     const report = readFileSync(path.join(cwd, 'e2e-report.txt'), 'utf8');
     assert.ok(!report.includes('groq-secret-value'));

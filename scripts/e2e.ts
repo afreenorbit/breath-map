@@ -17,7 +17,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import Groq from 'groq-sdk';
-import { config } from '../server/config.js';
+import { config, traceUrl } from '../server/config.js';
 import { loadSdk } from '../server/presage/sdk.js';
 import { runPresageOnFile } from '../server/presage/file.js';
 import { heartSummary } from '../server/analysis/heart.js';
@@ -159,7 +159,11 @@ async function main() {
       await Sentry.startSpan({ name: 'breath-map e2e check', op: 'test' }, async (sp) => { traceId = sp.spanContext().traceId; });
     }
     const ok = await Sentry.flush(10_000);
-    return ok ? ['PASS', `trace ${traceId} sent. In Sentry open Explore → Traces (or Insights → AI → Agents) and search this id`] : ['FAIL', 'could not send to Sentry within 10 s (check the DSN and your network)'];
+    if (!ok) return ['FAIL', 'could not send to Sentry within 10 s (check the DSN and your network)'];
+    const link = traceUrl(traceId);
+    return ['PASS', link ? `trace ${traceId} sent. Open it: ${link}`
+      : `trace ${traceId} sent. In Sentry open Explore → Traces (or Insights → AI → Agents) and search this id. ` +
+        'For a direct link here and in the app, set SENTRY_TRACE_URL in .env (see the README)'];
   });
 
   // ---- The app itself
