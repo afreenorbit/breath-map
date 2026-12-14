@@ -69,7 +69,11 @@ async function main() {
   console.log(`  ${chest.length} chest and ${belly.length} belly samples`);
   if (chest.length + belly.length < 20) throw new Error('Presage returned almost no breathing data. Check the hints above (chest visible? light?).');
 
-  const r = evaluate(chest, belly, rms, { searchOffset: epoch });
+  // Score only the part of the song Presage watched (--max-seconds), or gaps it never saw count as misses.
+  const watched = Math.max(chest.at(-1)?.t ?? 0, belly.at(-1)?.t ?? 0) + 1;
+  const heard = epoch ? rms : rms.filter((p) => p.t <= watched);
+  if (heard.length < rms.length) console.log(`  Scoring the first ${Math.round(watched)} s, the part Presage watched`);
+  const r = evaluate(chest, belly, heard, { searchOffset: epoch });
   const s = r.score;
   console.log('\nResult');
   console.log(`  Breaths found by Presage: ${s.inhales}`);
@@ -81,7 +85,7 @@ async function main() {
     const shift = (p: TracePoint) => ({ t: p.t + s.offsetSec, v: p.v });
     const sess: RawSession = {
       id: newId(), createdAt: new Date().toISOString(), title: `URSing: ${path.basename(path.dirname(video ?? vocal))}`,
-      lyrics: '', source: 'file', durationSec: r.duration, chest: chest.map(shift), belly: belly.map(shift), breathingRate: [], rms,
+      lyrics: '', source: 'file', durationSec: r.duration, chest: chest.map(shift), belly: belly.map(shift), breathingRate: [], rms: heard,
     };
     sess.analysis = analyze(sess);
     sess.coach = ruleCoach(sess.analysis);
