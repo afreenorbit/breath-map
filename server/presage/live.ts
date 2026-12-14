@@ -3,6 +3,10 @@ import { config } from '../config.js';
 import { loadSdk, readBreathing, requestedMetrics } from './sdk.js';
 import type { TracePoint } from '../../shared/types.js';
 
+/** The browser sends 24 frames a second; a longer gap than this is closed before Presage sees it. */
+const FRAME_US = Math.round(1e6 / 24);
+const MAX_FRAME_GAP_US = 150_000;
+
 export interface LiveEvents {
   trace: (chest: TracePoint[], belly: TracePoint[], rate?: number) => void;
   hint: (code: number, hint: string) => void;
@@ -19,6 +23,9 @@ export class PresageLive extends EventEmitter {
   private lastChest = 0;
   private lastBelly = 0;
   private lastFrameTs = 0;
+  /** Stalls removed from the timestamps sent to Presage: from that sent timestamp on, add shiftUs back. */
+  private readonly shifts: { fromUs: number; shiftUs: number }[] = [];
+  private shiftUs = 0;
   private originSec = 0;
   readonly chest: TracePoint[] = [];
   readonly belly: TracePoint[] = [];
@@ -48,15 +55,15 @@ export class PresageLive extends EventEmitter {
     sdk.on('metrics', (buf: Buffer) => {
       try {
         const d = readBreathing(messages, buf);
-        const c = d.chest.filter((p) => p.tsUs > this.lastChest).map((p) => ({ t: p.tsUs / 1e6 - this.originSec, v: p.v }));
-        const b = d.belly.filter((p) => p.tsUs > this.lastBelly).map((p) => ({ t: p.tsUs / 1e6 - this.originSec, v: p.v }));
+        const c = d.chest.filter((p) => p.tsUs > this.lastChest).map((p) => ({ t: this.sec(p.tsUs), v: p.v }));
+        const b = d.belly.filter((p) => p.tsUs > this.lastBelly).map((p) => ({ t: this.sec(p.tsUs), v: p.v }));
         if (d.chest.length) this.lastChest = Math.max(this.lastChest, ...d.chest.map((p) => p.tsUs));
         if (d.belly.length) this.lastBelly = Math.max(this.lastBelly, ...d.belly.map((p) => p.tsUs));
         this.chest.push(...c);
         this.belly.push(...b);
         const r = d.rate[d.rate.length - 1];
-        if (r) this.rate.push({ t: r.tsUs / 1e6 - this.originSec, bpm: r.bpm, confidence: r.confidence });
-        for (const p of d.pulse) if (p.tsUs > this.lastPulse) { this.lastPulse = p.tsUs; this.pulse.push({ t: p.tsUs / 1e6 - this.originSec, bpm: p.bpm, confidence: p.confidence }); }
+        if (r) this.rate.push({ t: this.sec(r.tsUs), bpm: r.bpm, confidence: r.confidence });
+        for (const p of d.pulse) if (p.tsUs > this.lastPulse) { this.lastPulse = p.tsUs; this.pulse.push({ t: this.sec(p.tsUs), bpm: p.bpm, confidence: p.confidence }); }
         if (c.length || b.length) this.emit('trace', c, b, r?.bpm);
       } catch (err) {
         console.warn('[presage] could not decode metrics', err);
@@ -77,7 +84,15 @@ export class PresageLive extends EventEmitter {
   /** RGBA frame from the browser. Timestamps must strictly increase. */
   pushFrame(rgba: Uint8Array, width: number, height: number, tsUs: number) {
     if (!this.sdk) return;
-    const ts = Math.max(Math.round(tsUs), this.lastFrameTs + 1);
+    // Presage rejects a gap between frame timestamps, and after that every frame. A busy browser
+    // can stall for a moment, so close any gap here and remember it to put the time back later.
+    let ts = Math.round(tsUs) - this.shiftUs;
+    if (this.framesSent > 0 && ts - this.lastFrameTs > MAX_FRAME_GAP_US) {
+      this.shiftUs += ts - this.lastFrameTs - FRAME_US;
+      ts = this.lastFrameTs + FRAME_US;
+      this.shifts.push({ fromUs: ts, shiftUs: this.shiftUs });
+    }
+    ts = Math.max(ts, this.lastFrameTs + 1);
     this.lastFrameTs = ts;
     try {
       this.sdk.sendFrame(rgba, width, height, width * 4, 2 /* PixelFormat.kRGBA */, ts);
@@ -86,6 +101,13 @@ export class PresageLive extends EventEmitter {
       this.framesFailed++;
       console.warn('[presage] sendFrame failed', err);
     }
+  }
+
+  /** Seconds since the take started, for a timestamp Presage returns. */
+  private sec(tsUs: number) {
+    let shift = 0;
+    for (const s of this.shifts) if (tsUs >= s.fromUs) shift = s.shiftUs; else break;
+    return (tsUs + shift) / 1e6 - this.originSec;
   }
 
   async stop() {
