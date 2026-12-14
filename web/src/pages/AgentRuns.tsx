@@ -34,7 +34,7 @@ export function AgentRunsView({ data }: { data: AgentRunsData }) {
       </header>
 
       {rows.length === 0 ? (
-        <div className="card"><p className="muted">No agent runs yet. Each coaching run appears here once a take is analysed with a Groq key set (or after <code>npm run check</code>).</p></div>
+        <div className="card"><p className="muted">No agent runs yet. Each coaching run appears here once a take is analysed with a Groq or Claude key set (or after <code>npm run check</code>).</p></div>
       ) : (
         <>
           <div className="stats">
@@ -61,7 +61,7 @@ export function AgentRunsView({ data }: { data: AgentRunsData }) {
               <ul>
                 <li>Search Sentry for the run's trace id. The trace starts at <code>breath_map.analyze_take</code>.</li>
                 <li><code>invoke_agent breath_coach</code> holds the loop, with total tokens, cost and outcome as attributes.</li>
-                <li>Each <code>chat</code> span is one Groq model call with its own token counts.</li>
+                <li>Each <code>chat</code> span is one model call (Groq or Claude) with its own token counts.</li>
                 <li>Each <code>execute_tool</code> span shows the arguments the model sent and what the tool answered. A red one is a failed call, and its result says why.</li>
               </ul>
             </div>
@@ -111,7 +111,7 @@ export function AgentRunsView({ data }: { data: AgentRunsData }) {
               );
             })}
           </div>
-          <p className="faint" style={{ marginTop: 16 }}>Cost is an estimate from Groq's list price for the model (gpt-oss-120b: 0.33 US dollars in and 0.71 out per million tokens, read 13 Dec 2026). Set GROQ_PRICE_IN and GROQ_PRICE_OUT for other models.</p>
+          <p className="faint" style={{ marginTop: 16 }}>Cost is an estimate from list prices per million tokens: gpt-oss-120b $0.33 in / $0.71 out (Groq), Claude Opus 5.5 $4 / $20 (Anthropic), read December 2026. Set GROQ_PRICE_IN and GROQ_PRICE_OUT for other models.</p>
         </>
       )}
     </div>
