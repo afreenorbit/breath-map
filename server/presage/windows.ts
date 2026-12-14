@@ -9,6 +9,7 @@
  */
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 
 export const VC_RUNTIME_DLLS = [
@@ -26,6 +27,10 @@ export const VC_FIX =
 export const MEDIA_FIX =
   'Your Windows edition is missing Media Foundation (common on "N" editions). Add it in Settings > Apps > Optional features > ' +
   'Add a feature > "Media Feature Pack", restart, then run the check again.';
+export const APP_CONTROL_FIX =
+  'Smart App Control is on, and it blocks the Presage DLLs because they are not code-signed (Windows says ' +
+  '"An Application Control policy has blocked this file"). Turning it off in Windows Security > App & browser control > ' +
+  'Smart App Control lets them load; that is your decision, since it lowers a Windows protection. Or run Presage on a Mac or Linux machine.';
 export const ONEDRIVE_FIX =
   'The project is inside a OneDrive folder, which can keep files online-only. Move it to a plain folder such as C:\\dev\\breath-map, ' +
   'delete node_modules and run npm install there.';
@@ -37,11 +42,14 @@ export interface WindowsProbe {
   runtimeDir?: string;
   cwd: string;
   exists: (p: string) => boolean;
+  /** Smart App Control is enforcing (it blocks unsigned DLLs). */
+  smartAppControl?: boolean;
 }
 
 /** Plain-words cause and fix, given what is and isn't on disk. Pure, so it can be tested anywhere. */
 export function windowsSdkHint(p: WindowsProbe): string {
   const parts: string[] = [];
+  if (p.smartAppControl) parts.push(APP_CONTROL_FIX);
   const inOneDrive = /[\\/]onedrive[^\\/]*[\\/]/i.test(p.cwd + path.win32.sep);
   if (!p.runtimeDir) {
     parts.push('The Presage Windows runtime package (@smartspectra/node-sdk-win32-x64) is not installed. Delete node_modules and run npm install again.');
@@ -72,5 +80,13 @@ export function probeWindows(): WindowsProbe {
     runtimeDir,
     cwd: process.cwd(),
     exists: existsSync,
+    smartAppControl: smartAppControlOn(),
   };
+}
+
+/** Reads Smart App Control's state (1 = on) from the registry. */
+function smartAppControlOn(): boolean {
+  const r = spawnSync('reg', ['query', 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\CI\\Policy', '/v', 'VerifiedAndReputablePolicyState'],
+    { encoding: 'utf8', windowsHide: true, timeout: 5_000 });
+  return r.status === 0 && /VerifiedAndReputablePolicyState\s+REG_DWORD\s+0x1\b/.test(r.stdout ?? '');
 }

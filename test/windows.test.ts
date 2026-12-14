@@ -34,6 +34,13 @@ test('flags OneDrive folders and missing runtime files', () => {
   assert.match(windowsSdkHint(probe([], { runtimeDir: undefined })), /runtime package .* is not installed/);
 });
 
+test('names Smart App Control when it is on, instead of the Visual C++ guess', () => {
+  const h = windowsSdkHint(probe([], { smartAppControl: true }));
+  assert.match(h, /Smart App Control is on/);
+  assert.match(h, /not code-signed/);
+  assert.doesNotMatch(h, /older build/);
+});
+
 test('with nothing missing, still points at updating the Visual C++ runtime', () => {
   assert.match(windowsSdkHint(probe()), /may be an older build\. Install the latest/);
 });
