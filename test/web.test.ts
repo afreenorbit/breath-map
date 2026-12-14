@@ -26,7 +26,7 @@ const { CompareView } = await import(comparePath);
 const pages: [string, RegExp[]][] = [
   ['#/', [/See every/, /orb-wrap/, /Try the sample song/, /Breath trainer/, /pencilled in/]],
   ['#/how', [/marked-up/, /place_breath_mark/, /gen_ai\.invoke_agent/, /URSing/]],
-  ['#/impact', [/nobody can see/, /Who it.*s for/, /not a medical device/]],
+  ['#/impact', [/nobody can see/, /Who it.*s for/, /not a medical device/, /54 million/, /Chorus Impact Study, 2019/, /PLoS ONE, 2016/]],
   ['#/practice', [/How long can you/, /Start the trainer/]],
   ['#/progress', [/Loading your takes/]],
   ['#/privacy', [/Where it goes/, /TRANSCRIBE_AUDIO=false/, /PRESAGE_TELEMETRY/]],

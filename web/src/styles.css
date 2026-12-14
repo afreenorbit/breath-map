@@ -433,3 +433,13 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .compare-with { display: inline-flex; align-items: center; gap: 8px; }
 .compare-with select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 14px; }
 @media (max-width: 760px) { .compare-line { grid-template-columns: 1fr; } .compare-line .cl-curve { width: 100%; } }
+
+/* ---------- impact: sourced facts ---------- */
+.facts { margin: 56px 0; }
+.facts-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 14px; }
+.fact { margin: 0; padding: 22px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); }
+.fact-num { font-family: var(--serif, Georgia, serif); font-size: 34px; line-height: 1.1; background: linear-gradient(120deg, var(--gold), var(--chest)); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 10px; }
+.fact figcaption { color: var(--muted); font-size: 15px; }
+.fact cite { display: block; margin-top: 12px; font-style: normal; font-size: 12px; }
+.fact cite a { color: var(--faint); }
+@media (max-width: 860px) { .facts-grid { grid-template-columns: 1fr; } }

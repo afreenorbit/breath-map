@@ -29,6 +29,33 @@ export function Impact() {
         </div>
       </section>
 
+      <section className="facts">
+        <div className="eyebrow">What the research says</div>
+        <div className="facts-grid">
+          <figure className="fact">
+            <div className="fact-num">54 million</div>
+            <figcaption>adults and children in the US sing in choruses, about 17% of people, up from 14% in 2008. Most of them
+              practise their parts alone, between rehearsals.
+              <cite><a href="https://chorusamerica.org/sites/default/files/CIS_SingingforaLifetime_pressrelease_final.pdf" target="_blank" rel="noreferrer">Chorus America, Chorus Impact Study, 2019</a></cite>
+            </figcaption>
+          </figure>
+          <figure className="fact">
+            <div className="fact-num">More belly</div>
+            <figcaption>Trained classical singers drew more of their lung volume from the abdomen while singing than untrained
+              people, though both breathed the same way at rest. That chest-versus-belly split is exactly what Breath Map reads.
+              <cite><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4861272" target="_blank" rel="noreferrer">Salomoni, van den Hoorn &amp; Hodges, PLoS ONE, 2016</a></cite>
+            </figcaption>
+          </figure>
+          <figure className="fact">
+            <div className="fact-num">Before the note</div>
+            <figcaption>The same study found the trained singers' belly wall moved inward just before each sung phrase. Good
+              breathing happens before the sound starts, which is why Breath Map marks the breath, not the note.
+              <cite><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4861272" target="_blank" rel="noreferrer">Salomoni et al., 2016</a></cite>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
       <section className="before-after">
         <div className="ba-col">
           <div className="eyebrow">Before</div>
