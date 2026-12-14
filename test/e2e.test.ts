@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { fakeServer, groqHandler, root } from './helpers.js';
 
 test('npm run check: passes with working keys, never prints key values, Sentry gets the agent trace', async () => {
@@ -15,7 +16,7 @@ test('npm run check: passes with working keys, never prints key values, Sentry g
     const run = await new Promise<{ status: number | null; out: string }>((resolve) => {
 
 
-      const child = spawn(process.execPath, ['--import', 'tsx', '--import', path.join(root, 'server/instrument.ts'), path.join(root, 'scripts/e2e.ts'), '--skip-presage'], {
+      const child = spawn(process.execPath, ['--import', 'tsx', '--import', pathToFileURL(path.join(root, 'server/instrument.ts')).href, path.join(root, 'scripts/e2e.ts'), '--skip-presage'], {
         cwd: root, env: { E2E_REPORT: path.join(cwd, 'e2e-report.txt'),
           PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '',
           DOTENV_CONFIG_PATH: path.join(cwd, 'none.env'),

@@ -74,7 +74,8 @@ async function main() {
   const sdkOk = await step('Presage SDK loads on this computer', async () => {
     const { mod, error, hint } = await loadSdk();
     return mod ? ['PASS', `SmartSpectra ${mod.SmartSpectraSDK?.version ?? ''}`.trim()]
-      : ['FAIL', `could not load (${error}).` + (hint ? `\n      Fix: ${hint}` : ' Supported: Apple Silicon Mac, Linux x64/arm64, Windows x64')];
+      // With --skip-presage nothing needs the SDK, so a load failure is only a warning.
+      : [opt['skip-presage'] ? 'WARN' : 'FAIL', `could not load (${error}).` + (hint ? `\n      Fix: ${hint}` : ' Supported: Apple Silicon Mac, Linux x64/arm64, Windows x64')];
   });
 
   if (opt.fetch && !findClip().video) {
@@ -178,7 +179,7 @@ async function main() {
       const h = await (await fetch(`http://127.0.0.1:${port}/api/health`)).json();
       const demo = await (await fetch(`http://127.0.0.1:${port}/api/demo`, { method: 'POST' })).json();
       return demo.analysis?.phrases?.length ? ['PASS', `features ${JSON.stringify(h.features)} · sample has ${demo.analysis.phrases.length} phrases`] : ['FAIL', 'sample report was empty'];
-    } finally { child.kill(); }
+    } finally { const gone = new Promise((r) => child.once('exit', r)); child.kill(); await gone; }
   });
 
   say('');
@@ -187,7 +188,14 @@ async function main() {
   writeFileSync(reportPath, lines.join('\n') + '\n');
   say(`Saved to ${reportPath}`);
   await Sentry.close(2000).catch(() => undefined);
-  process.exit(fails ? 1 : 0);
+  finish(fails ? 1 : 0);
 }
 
-main().catch((e) => { say(`Check crashed: ${mask(errMsg(e))}`); writeFileSync(reportPath, lines.join('\n') + '\n'); process.exit(1); });
+// Calling process.exit while fetch sockets are still closing trips a libuv assertion on Windows,
+// which replaces the exit code with a crash code. So set the code and let Node exit on its own.
+function finish(code: number) {
+  process.exitCode = code;
+  setTimeout(() => process.exit(code), 5000).unref();
+}
+
+main().catch((e) => { say(`Check crashed: ${mask(errMsg(e))}`); writeFileSync(reportPath, lines.join('\n') + '\n'); finish(1); });
