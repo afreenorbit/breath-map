@@ -1,3 +1,7 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { config } from '../config.js';
 import { loadSdk, readBreathing, requestedMetrics } from './sdk.js';
 import type { TracePoint } from '../../shared/types.js';
@@ -19,6 +23,7 @@ export async function runPresageOnFile(videoPath: string, opts: { maxDurationMs?
   let firstTs: number | null = null;
   const errors: string[] = [];
 
+  const input = readableVideo(videoPath, opts.maxDurationMs);
   const sdk = new mod.SmartSpectraSDK({
     apiKey: config.presageApiKey,
     requestedMetrics: requestedMetrics(mod, opts.pulse ?? config.presagePulse),
@@ -40,7 +45,7 @@ export async function runPresageOnFile(videoPath: string, opts: { maxDurationMs?
   });
   sdk.on('validationStatus', (code: number, _ts: number, hint: string) => { if (code !== 0 && hint) hints.push(hint); });
   sdk.on('error', (code: number, message: string) => errors.push(`${code}: ${message}`));
-  sdk.useFile(videoPath, { maxDurationMs: opts.maxDurationMs });
+  sdk.useFile(input.path, { maxDurationMs: opts.maxDurationMs });
   sdk.start();
   await new Promise<void>((resolve) => {
     // waitUntilComplete blocks the thread, so poll it in short slices.
@@ -48,6 +53,7 @@ export async function runPresageOnFile(videoPath: string, opts: { maxDurationMs?
     tick();
   });
   try { await sdk.destroy(); } catch { /* ignore */ }
+  input.cleanup();
 
   // File timestamps may be relative to the file (small numbers) or epoch-based; normalise both.
   // Relative (< ~11 days in µs) → already from the start of the file. Epoch-based →
@@ -57,4 +63,29 @@ export async function runPresageOnFile(videoPath: string, opts: { maxDurationMs?
   const rel = (p: TracePoint) => ({ t: (p.t - origin) / 1e6, v: p.v });
   const relP = (p: { t: number; bpm: number; confidence: number }) => ({ ...p, t: (p.t - origin) / 1e6 });
   return { chest: chest.map(rel), belly: belly.map(rel), pulse: pulse.map(relP), hints, errors, epochTimestamps: origin !== 0 };
+}
+
+/**
+ * The OpenCV inside Presage's Windows runtime has no MP4/WebM decoder, so it reports
+ * "Failed to open video file" ("SmartSpectra input is unavailable"). Its built-in MJPEG
+ * reader works, so on Windows convert to MJPEG AVI first. ffmpeg also applies the
+ * rotation flag of phone videos (an unrotated portrait video has no face Presage can find)
+ * and keeps the timeline, so trace times still match the original file.
+ */
+export function readableVideo(videoPath: string, maxDurationMs?: number, platform = process.platform): { path: string; cleanup: () => void } {
+  if (platform !== 'win32' || /\.avi$/i.test(videoPath)) return { path: videoPath, cleanup: () => undefined };
+  const dir = mkdtempSync(path.join(tmpdir(), 'bm-presage-'));
+  const out = path.join(dir, 'video.avi');
+  const r = spawnSync('ffmpeg', [
+    '-v', 'error', '-y', '-i', videoPath,
+    ...(maxDurationMs ? ['-t', String(maxDurationMs / 1000)] : []),
+    // Longer side at most 854 px, even sizes, aspect kept.
+    '-an', '-vf', "scale='if(gt(iw,ih),min(854,iw),-2)':'if(gt(iw,ih),-2,min(854,ih))'",
+    '-c:v', 'mjpeg', '-q:v', '3', out,
+  ], { encoding: 'utf8', windowsHide: true });
+  if (r.error || r.status !== 0) {
+    rmSync(dir, { recursive: true, force: true });
+    throw new Error(`On Windows, Presage reads only MJPEG AVI, and converting with ffmpeg failed: ${r.error?.message ?? r.stderr?.trim().slice(0, 200)}. Install ffmpeg (winget install ffmpeg) and try again.`);
+  }
+  return { path: out, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
 }

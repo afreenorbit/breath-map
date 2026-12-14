@@ -58,3 +58,9 @@ test('findPython skips the Windows Store shortcut and falls back to py -3', () =
   assert.equal(findPython(() => ({ status: 0, stdout: 'Python 2.7.18' })), undefined);
   assert.match(PYTHON_MISSING, /tried python3, python and py/);
 });
+
+test('Presage gets the video as is except on Windows, where only AVI passes through', async () => {
+  const { readableVideo } = await import('../server/presage/file.js');
+  assert.equal(readableVideo('/clips/take.mp4', undefined, 'linux').path, '/clips/take.mp4');
+  assert.equal(readableVideo('C:\\clips\\take.avi', undefined, 'win32').path, 'C:\\clips\\take.avi');
+});
