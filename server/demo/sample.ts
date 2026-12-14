@@ -17,7 +17,7 @@ And grace my fears relieved
 How precious did that grace appear
 The hour I first believed`;
 
-interface ScriptPhrase {
+export interface ScriptPhrase {
   words: string;
   gapBefore: number;  // seconds of silence before the phrase (the breath)
   airStart: number;   // 0..1 air after the breath
@@ -46,7 +46,7 @@ const HOLD = 1.3;    // extra hold on the last word of a phrase
 const TRACE_HZ = 15; // Presage-like trace rate
 const RMS_HZ = 50;
 
-function rng(seed: number) {
+export function rng(seed: number) {
   let s = seed >>> 0;
   return () => {
     s = (s + 0x6d2b79f5) >>> 0;
@@ -63,6 +63,12 @@ const syllables = (w: string) => {
 };
 
 export function makeSampleSession(id: string, seed = 7): RawSession {
+  return makeTake(id, { seed, script: SCRIPT, lyrics: SAMPLE_LYRICS, title: 'Amazing Grace (sample, simulated)' });
+}
+
+/** A simulated take of any lyrics from a script of phrases (used for the sample and for Adaption training data). */
+export function makeTake(id: string, take: { seed: number; script: ScriptPhrase[]; lyrics: string; title: string }): RawSession {
+  const { seed, script: SCRIPT_IN, lyrics, title } = take;
   const rand = rng(seed);
   const noise = (a: number) => (rand() - 0.5) * 2 * a;
 
@@ -72,7 +78,7 @@ export function makeSampleSession(id: string, seed = 7): RawSession {
   const words: WordStamp[] = [];
   let t = 0;
   let air = 0.5;
-  for (const p of SCRIPT) {
+  for (const p of SCRIPT_IN) {
     // Rest (tidal breathing) before a long gap, then the actual breath (~0.8 s, or the whole gap if short).
     const breathLen = Math.min(p.gapBefore, 0.8);
     if (p.gapBefore > breathLen) {
@@ -154,8 +160,8 @@ export function makeSampleSession(id: string, seed = 7): RawSession {
   return {
     id,
     createdAt: new Date().toISOString(),
-    title: 'Amazing Grace (sample, simulated)',
-    lyrics: SAMPLE_LYRICS,
+    title,
+    lyrics,
     source: 'sample',
     simulated: true,
     durationSec: duration,
