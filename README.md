@@ -76,6 +76,20 @@ empty: the microphone never adds a breath on its own, so about one gap in five s
 | Camera pipeline | Live takes record Presage frames sent and failed, browser stalls, readiness codes (no face, chest not visible, too dark…) and reading coverage as span attributes and metrics, so bad lighting or a weak camera shows up across users. |
 | Accuracy in CI | `.github/workflows/quality.yml` runs the tests and `npm run quality` on every push. With a `SENTRY_DSN` secret, each run is a trace with accuracy metrics for that commit, and falling below the floors (under 75% of gaps, under 80% precision, or less than 10 points over the control) opens a Sentry **error issue**, like a crash would. |
 
+## A coach of its own, trained with Adaption
+
+Singers' 👍 plans, plans from the hosted agent on simulated takes, and Q&A that Adaption invents and translates become
+one dataset; Adaption's AutoScientist trains a small coach on it; and a before/after score on held-out songs goes to
+Sentry, so a worse coach shows up as an issue. Every step that spends credits shows a free estimate first and stops
+above a cap. Details: [docs/adaption.md](docs/adaption.md).
+
+```bash
+npm run adaption -- feedback && npm run adaption -- distill --takes 300
+npm run adaption -- invent --rows 1000 --max-credits 150
+npm run adaption -- train            # uploads and checks; add --yes to start AutoScientist
+npm run adaption -- compare          # rules vs hosted vs trained, reported to Sentry
+```
+
 ## Pages
 
 | | |
@@ -105,6 +119,7 @@ npm run dev              # http://localhost:5173
 | `GROQ_API_KEY` | Coach agent, follow-up chat, Whisper word timings | Rule-based coach |
 | `CLAUDE_API_KEY` + `COACH_PROVIDER=claude` | Claude as the coach agent (`CLAUDE_MODEL`, default `claude-opus-5-5`) | Groq coach |
 | `ADAPTION_KEY` + `COACH_PROVIDER=adaption` | [Adaption](https://adaptionlabs.ai/) hosted models as the coach agent, same tool loop (`ADAPTION_MODEL`, default `deepseek-v4-flash`) | Groq coach |
+| `ADAPTION_TRAINED_URL` + `COACH_PROVIDER=adaption` | Breath Map's own coach, trained with Adaption AutoScientist ([docs/adaption.md](docs/adaption.md)) | Hosted coach |
 | `SENTRY_DSN` | Traces of every coaching run | No tracing |
 
 More options: `GROQ_MODEL`, `TRANSCRIBE_AUDIO=false` (keep audio local), `SENTRY_RECORD_AI_IO=false`, `SENTRY_TRACE_URL`,
@@ -116,8 +131,8 @@ Videos are converted to MJPEG AVI with ffmpeg first, because the OpenCV in Presa
 ## Check, test, screenshots
 
 ```bash
-npm run check -- --fetch   # every real step: Presage, Groq, the coach agent, Sentry, the app (PASS / FAIL per step, keys masked)
-npm test                   # 82 tests
+npm run check -- --fetch   # every real step: Presage, Groq, the coach agent, Adaption, Sentry, the app (PASS / FAIL per step, keys masked)
+npm test                   # 105 tests
 npm run ursing:check -- --dir scripts/ursing/clips/<song> --save-session   # Presage vs. a singer's vocal track
 npm run ursing:fixture     # songs with saved Presage traces -> test/fixtures (traces + vocal loudness, no audio)
 npm run quality            # accuracy table over every fixture: camera, camera + mic, control; reports to Sentry
