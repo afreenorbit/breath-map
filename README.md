@@ -109,6 +109,23 @@ npm run ursing:check -- --dir scripts/ursing/clips/<song> --save-session   # ope
 
 `--save-traces out.json` keeps Presage's output and `--traces out.json` reuses it, so credits are spent only once.
 
+Measured on 14 December 2026 (Windows 11, Presage SmartSpectra 3.5.0), first 60 s of song `ACGN`:
+
+| | |
+| --- | --- |
+| Presage samples | 1,393 chest, 1,287 belly |
+| Sung phrases in the vocal track | 8, with 9 silent gaps |
+| Breaths Presage found | 10 |
+| Breaths that started while the voice was silent | 7 of 10 (70%) |
+| Silent gaps with a breath in them | 3 of 9 (33%) |
+| Belly share, longest phrase, support score (report) | 72%, 4.4 s, 68 |
+
+Most breaths Presage finds fall in real gaps, but it misses about two gaps in three: short catch breaths between
+phrases barely move the chest. Presage asked the singer to hold still; she sways slightly, which adds noise.
+
+On Windows the OpenCV inside Presage's runtime cannot open MP4 or WebM, so videos are converted to MJPEG AVI with
+ffmpeg first (this also applies the rotation of phone videos). Smart App Control blocks Presage's unsigned DLLs.
+
 ## Screenshots
 
 Screenshots live in `docs/screenshots/` and are taken with Playwright:
@@ -119,8 +136,10 @@ npx playwright install chromium            # once (or set CHROME_PATH to an inst
 npm run screenshots                        # terminal 2: home, how it works, impact, setup, report, trainer, progress, sessions, privacy, agent runs, live, mobile report
 ```
 
-The sample report is coached by the real Groq agent when `GROQ_API_KEY` is set. These were taken on Windows with Smart App
-Control on, which blocks the Presage DLLs, so the live page shows that error instead of breathing traces.
+The sample report is coached by the real Groq agent when `GROQ_API_KEY` is set. `REPORT_ID=<session id>` shows a saved
+session instead: the report shots here are the real URSing run above (`ursing:check --save-session`), coached by the rule
+coach because Groq's free tier daily request limit was used up. The live shot uses the browser's fake camera, so
+Presage is running but has no face to read.
 
 | | |
 | --- | --- |
