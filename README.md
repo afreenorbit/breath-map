@@ -79,7 +79,7 @@ so you can paste it back when something fails.
 ## Tests
 
 ```bash
-npm test          # 69 tests (3 wait for your LaunchHacks code): analysis, heart rate, take comparison, teacher handout, coach rules, agent loop and run records, live WebSocket, practise-a-line scoring, 3D geometry, every page rendered, the check script
+npm test          # 70 tests (3 wait for your LaunchHacks code): analysis, heart rate, take comparison, teacher handout, coach rules, agent loop and run records, live WebSocket, practise-a-line scoring, 3D geometry, every page rendered, the check script
 npm run typecheck
 ```
 
