@@ -15,6 +15,11 @@ export const config = {
   /** Only for tests or proxies; leave unset to use Groq's API. */
   groqBaseUrl: process.env.GROQ_BASE_URL?.trim() || undefined,
   groqModel: process.env.GROQ_MODEL?.trim() || 'openai/gpt-oss-120b',
+  /** Claude for the coach agent (COACH_PROVIDER=claude). Whisper and "ask the coach" stay on Groq. */
+  claudeApiKey: process.env.CLAUDE_API_KEY?.trim() || process.env.ANTHROPIC_API_KEY?.trim() || '',
+  claudeModel: process.env.CLAUDE_MODEL?.trim() || 'claude-opus-5-5',
+  /** groq or claude. Default: Groq when its key is set, otherwise Claude. */
+  coachProvider: coachProvider(),
   whisperModel: process.env.GROQ_WHISPER_MODEL?.trim() || 'whisper-large-v3-turbo',
   transcribeAudio: bool(process.env.TRANSCRIBE_AUDIO, true),
   sentryDsn: process.env.SENTRY_DSN?.trim() || '',
@@ -26,7 +31,7 @@ export const config = {
 
 export const features = () => ({
   presage: Boolean(config.presageApiKey),
-  coachAgent: Boolean(config.groqApiKey),
+  coachAgent: Boolean(config.coachProvider),
   transcription: Boolean(config.groqApiKey) && config.transcribeAudio,
   sentry: Boolean(config.sentryDsn),
 });
@@ -38,3 +43,12 @@ export function traceTemplate(v: string | undefined): string {
 }
 export const traceUrl = (traceId: string | undefined) =>
   traceId && config.sentryTraceUrl && /^[0-9a-f]{32}$/i.test(traceId) ? config.sentryTraceUrl.replace('{trace}', traceId) : undefined;
+
+function coachProvider(): 'groq' | 'claude' | '' {
+  const want = process.env.COACH_PROVIDER?.trim().toLowerCase();
+  const groq = Boolean(process.env.GROQ_API_KEY?.trim());
+  const claude = Boolean(process.env.CLAUDE_API_KEY?.trim() || process.env.ANTHROPIC_API_KEY?.trim());
+  if (want === 'claude') return claude ? 'claude' : '';
+  if (want === 'groq') return groq ? 'groq' : '';
+  return groq ? 'groq' : claude ? 'claude' : '';
+}

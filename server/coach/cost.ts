@@ -1,10 +1,14 @@
 /**
  * Rough cost of a coach run from list prices (US$ per million tokens).
  * gpt-oss-120b: Groq's model page, read 13 Dec 2026 ($0.33 in, $0.71 out).
+ * Claude: Anthropic's list prices, read 14 Dec 2026.
  * Other models: set GROQ_PRICE_IN and GROQ_PRICE_OUT, or the cost shows as unknown.
  */
 const KNOWN: Record<string, { in: number; out: number }> = {
   'openai/gpt-oss-120b': { in: 0.33, out: 0.71 },
+  'claude-opus-5-5': { in: 4, out: 20 },
+  'claude-sonnet-5-5': { in: 2, out: 10 },
+  'claude-haiku-5-5': { in: 0.1, out: 0.5 },
 };
 
 export function priceFor(model: string, env: NodeJS.ProcessEnv = process.env): { in: number; out: number } | null {

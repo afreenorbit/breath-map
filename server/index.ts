@@ -29,7 +29,7 @@ app.get('/api/health', async (_req, res) => {
     features: features(),
     presageSdk: sdk.mod ? 'loaded' : /platform|arch|not supported|Cannot find/i.test(sdk.error ?? '') ? 'unsupported-platform' : 'missing',
     ...(sdk.hint ? { presageHint: sdk.hint } : {}),
-    model: config.groqModel,
+    model: config.coachProvider === 'claude' ? config.claudeModel : config.groqModel,
     ...(config.sentryTraceUrl ? { traceUrl: config.sentryTraceUrl } : {}),
   };
   res.json(body);
@@ -247,5 +247,5 @@ function setupLive(ws: WebSocket, s: RawSession, bind: (h: (data: unknown, isBin
 server.listen(config.port, () => {
   const f = features();
   console.log(`Breath Map server on http://localhost:${config.port}`);
-  console.log(`  Presage: ${f.presage ? 'key set' : 'no key (sample mode only)'} · Coach: ${f.coachAgent ? `Groq ${config.groqModel}` : 'rule-based'} · Sentry: ${f.sentry ? 'on' : 'off'}`);
+  console.log(`  Presage: ${f.presage ? 'key set' : 'no key (sample mode only)'} · Coach: ${config.coachProvider === 'claude' ? `Claude ${config.claudeModel}` : f.coachAgent ? `Groq ${config.groqModel}` : 'rule-based'} · Sentry: ${f.sentry ? 'on' : 'off'}`);
 });

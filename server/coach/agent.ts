@@ -3,26 +3,24 @@
  * on the lyric sheet and prescribes drills, then calls `finish`.
  *
  * Tracing (Sentry Agent Tracing): the whole run is one `gen_ai.invoke_agent` span;
- * every model call is a `gen_ai.chat` span (auto-instrumented from groq-sdk by
- * Sentry, see server/instrument.ts); every tool call is a `gen_ai.execute_tool`
+ * every model call is a `gen_ai.chat` span (auto-instrumented from groq-sdk or
+ * @anthropic-ai/sdk by Sentry, see server/instrument.ts); every tool call is a `gen_ai.execute_tool`
  * span with its arguments and result. Token usage is summed on the agent span.
  */
 import Groq from 'groq-sdk';
 import * as Sentry from '@sentry/node';
 import type { Analysis, CoachReport } from '../../shared/types.js';
 import { config } from '../config.js';
-import { TOOL_DEFS, runTool, type CoachDraft } from './tools.js';
+import { runTool, type CoachDraft } from './tools.js';
+import { coachLlm } from './llm.js';
 import { estimateCost } from './cost.js';
 import type { AgentRun } from '../../shared/types.js';
 import { ruleCoach, ruleAnswer } from './fallback.js';
 import { pickWarmup } from '../analysis/yourCode.js';
 import { findProblems } from './context.js';
 
-const FINISH_ONLY = TOOL_DEFS.filter((t) => t.function.name === 'finish');
-
 const AGENT = 'breath_coach';
 const MAX_ROUNDS = 12;
-const FALLBACK_MODEL = 'llama-3.3-70b-versatile';
 
 const SYSTEM = `You are Breath Map's singing breath coach. A singer just sang a song in front of their camera.
 A camera-based sensor measured chest and belly breathing motion; the microphone found the sung phrases.
@@ -42,11 +40,9 @@ Rules: be encouraging and concrete. Talk about singing and breath support only. 
 diagnose anything; if something sounds like a health issue, suggest they talk to a voice teacher or doctor.
 The measurements are estimates from video, so say "it looks like" rather than stating them as facts.`;
 
-type Msg = Groq.Chat.Completions.ChatCompletionMessageParam;
-
 export async function runCoachAgent(sessionId: string, a: Analysis): Promise<CoachReport> {
-  if (!config.groqApiKey) return ruleCoach(a);
-  const groq = new Groq({ apiKey: config.groqApiKey, baseURL: config.groqBaseUrl });
+  const llm = coachLlm(SYSTEM, `Song lyrics:\n${a.lines.map((l) => `${l.index}: ${l.text}`).join('\n')}\n\nPlease coach me.`);
+  if (!llm) return ruleCoach(a);
 
   return Sentry.startSpan(
     {
@@ -55,8 +51,8 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
       attributes: {
         'gen_ai.operation.name': 'invoke_agent',
         'gen_ai.agent.name': AGENT,
-        'gen_ai.system': 'groq',
-        'gen_ai.request.model': config.groqModel,
+        'gen_ai.system': llm.provider,
+        'gen_ai.request.model': llm.model,
         'breath_map.session_id': sessionId,
         'breath_map.lines': a.lines.length,
         'breath_map.phrases': a.phrases.length,
@@ -65,70 +61,55 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
     async (agentSpan) => {
       Sentry.setConversationId(sessionId);
       const draft: CoachDraft = { marks: [], drills: [], finished: false };
-      const messages: Msg[] = [
-        { role: 'system', content: SYSTEM },
-        { role: 'user', content: `Song lyrics:\n${a.lines.map((l) => `${l.index}: ${l.text}`).join('\n')}\n\nPlease coach me.` },
-      ];
-      let model = config.groqModel;
       let inTok = 0, outTok = 0, toolCalls = 0, rounds = 0, forced = false;
       const t0 = performance.now();
       const tools: AgentRun['tools'] = [];
       let fallbackFrom: string | undefined;
       let rejected: string | undefined;
       const run = (outcome: AgentRun['outcome'], error?: string): AgentRun => ({
-        latencyMs: Math.round(performance.now() - t0), rounds, model, fallbackFrom, tools,
-        inputTokens: inTok, outputTokens: outTok, costUsd: estimateCost(model, inTok, outTok), outcome, error,
+        latencyMs: Math.round(performance.now() - t0), rounds, model: llm.model, fallbackFrom, tools,
+        inputTokens: inTok, outputTokens: outTok, costUsd: estimateCost(llm.model, inTok, outTok), outcome, error,
       });
 
       try {
         for (let round = 0; round < MAX_ROUNDS && !draft.finished; round++) {
-          let res: Groq.Chat.Completions.ChatCompletion;
           rounds++;
           if (round === MAX_ROUNDS - 1) forced = true;
-          // The model works one tool per round and does not know the budget, so tell it near the end.
-          if (round === MAX_ROUNDS - 3) messages.push({ role: 'user', content: 'You have 3 turns left. Place your remaining breath marks and drills now (several tool calls per turn is fine), then call finish.' });
-          if (forced) messages.push({ role: 'user', content: 'This is your last turn. Call finish now with your summary and focus points.' });
+          // Models tend to work one tool per round and do not know the budget, so tell them near the end.
+          if (round === MAX_ROUNDS - 3) llm.note('You have 3 turns left. Place your remaining breath marks and drills now (several tool calls per turn is fine), then call finish.');
+          if (forced) llm.note('This is your last turn. Call finish now with your summary and focus points.');
+          let res: Awaited<ReturnType<typeof llm.ask>>;
           try {
-            res = await groq.chat.completions.create({
-              model,
-              messages,
-              // On the last round offer only finish: forcing it while listing every tool lets the model
-              // reach for another one, which Groq rejects with a 400.
-              tools: forced ? FINISH_ONLY : TOOL_DEFS,
-              tool_choice: forced ? { type: 'function', function: { name: 'finish' } } : 'auto',
-              temperature: 0.4,
-              max_completion_tokens: 1200,
-            });
+            res = await llm.ask(forced);
           } catch (err) {
-            if (model !== FALLBACK_MODEL && isModelError(err)) {
-              fallbackFrom = model;
-              model = FALLBACK_MODEL;
-              agentSpan.setAttribute('breath_map.model_fallback', FALLBACK_MODEL);
+            const from = llm.fallback(err);
+            if (from) {
+              fallbackFrom = from;
+              agentSpan.setAttribute('breath_map.model_fallback', llm.model);
               rounds--;
               round--;
               continue;
             }
             // A rejected forced finish should not throw away the marks and drills already placed.
-            if (forced && isToolUseRejected(err)) { rejected = (err as Error).message.slice(0, 200); break; }
+            rejected = forced ? llm.rejectedFinish(err) : undefined;
+            if (rejected) break;
             throw err;
           }
-          inTok += res.usage?.prompt_tokens ?? 0;
-          outTok += res.usage?.completion_tokens ?? 0;
-          const msg = res.choices[0]?.message;
-          if (!msg) break;
-          messages.push({ role: 'assistant', content: msg.content ?? '', tool_calls: msg.tool_calls });
-          if (!msg.tool_calls?.length) {
-            messages.push({ role: 'user', content: 'Please use the tools, and call finish when you are done.' });
+          inTok += res.inputTokens;
+          outTok += res.outputTokens;
+          if (!res.calls.length) {
+            llm.note('Please use the tools, and call finish when you are done.');
             continue;
           }
-          for (const call of msg.tool_calls) {
+          const results = res.calls.map((call) => {
             toolCalls++;
             const ts = performance.now();
-            const result = executeTool(call.function.name, call.function.arguments, a, draft);
+            const result = executeTool(call.name, call.args, a, draft);
             const error = result && typeof result === 'object' && 'error' in result ? String((result as { error: unknown }).error) : undefined;
-            tools.push({ name: call.function.name, ok: !error, ms: Math.round((performance.now() - ts) * 10) / 10, ...(error ? { error } : {}) });
-            messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) });
-          }
+            tools.push({ name: call.name, ok: !error, ms: Math.round((performance.now() - ts) * 10) / 10, ...(error ? { error } : {}) });
+            return { id: call.id, content: JSON.stringify(result), isError: Boolean(error) };
+          });
+          llm.toolResults(results);
         }
       } catch (err) {
         agentSpan.setStatus({ code: 2, message: 'agent_error' });
@@ -140,7 +121,7 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
       const r = run(draft.finished ? (forced ? 'forced_finish' : 'finished') : 'gave_up', rejected);
 
       agentSpan.setAttributes({
-        'gen_ai.response.model': model,
+        'gen_ai.response.model': llm.model,
         'gen_ai.usage.input_tokens': inTok,
         'gen_ai.usage.output_tokens': outTok,
         'gen_ai.usage.total_tokens': inTok + outTok,
@@ -158,7 +139,7 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
       try { warmup = pickWarmup(findProblems(a).map((p) => p.tag)); } catch { warmup = rules.warmup; }
       return {
         by: 'agent',
-        model,
+        model: llm.model,
         summary: draft.summary || rules.summary,
         marks: draft.marks.length ? draft.marks.sort((x, y) => x.lineIndex - y.lineIndex || x.afterWord - y.afterWord) : rules.marks,
         drills: draft.drills.length ? draft.drills : rules.drills,
@@ -202,18 +183,6 @@ function executeTool(name: string, rawArgs: string, a: Analysis, draft: CoachDra
       }
     },
   );
-}
-
-function isToolUseRejected(err: unknown) {
-  const s = (err as { status?: number })?.status;
-  const m = err instanceof Error ? err.message : '';
-  return s === 400 && /tool_use_failed|tool call validation failed/i.test(m);
-}
-
-function isModelError(err: unknown) {
-  const s = (err as { status?: number })?.status;
-  const m = err instanceof Error ? err.message : '';
-  return s === 404 || /model/i.test(m) && /(not found|does not exist|decommissioned|unavailable)/i.test(m);
 }
 
 /** Short follow-up answers in the report's "Ask the coach" box. */
