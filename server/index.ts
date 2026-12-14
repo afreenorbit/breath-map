@@ -28,6 +28,7 @@ app.get('/api/health', async (_req, res) => {
     ok: true,
     features: features(),
     presageSdk: sdk.mod ? 'loaded' : /platform|arch|not supported|Cannot find/i.test(sdk.error ?? '') ? 'unsupported-platform' : 'missing',
+    ...(sdk.hint ? { presageHint: sdk.hint } : {}),
     model: config.groqModel,
     ...(config.sentryTraceUrl ? { traceUrl: config.sentryTraceUrl } : {}),
   };

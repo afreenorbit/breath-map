@@ -4,9 +4,11 @@
  * Supported: macOS Apple Silicon, Linux x64/arm64 (glibc 2.35+), Windows x64. Node 20+.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { probeWindows, windowsSdkHint } from './windows.js';
+
 export type SdkModule = any;
 
-let cached: { mod: SdkModule | null; messages: any; error?: string } | null = null;
+let cached: { mod: SdkModule | null; messages: any; error?: string; hint?: string } | null = null;
 
 export async function loadSdk() {
   if (cached) return cached;
@@ -15,7 +17,10 @@ export async function loadSdk() {
     const messages = await import('@smartspectra/node-sdk/messages');
     cached = { mod: (mod as any).default ?? mod, messages };
   } catch (err) {
-    cached = { mod: null, messages: null, error: err instanceof Error ? err.message : String(err) };
+    const error = err instanceof Error ? err.message : String(err);
+    // On Windows a missing DLL dependency shows up only as "could not load", so say which one and how to fix it.
+    const hint = process.platform === 'win32' ? windowsSdkHint(probeWindows()) : undefined;
+    cached = { mod: null, messages: null, error, ...(hint ? { hint } : {}) };
   }
   return cached;
 }

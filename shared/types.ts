@@ -158,6 +158,8 @@ export interface Health {
   ok: true;
   features: { presage: boolean; coachAgent: boolean; transcription: boolean; sentry: boolean };
   presageSdk: 'loaded' | 'missing' | 'unsupported-platform';
+  /** When the SDK didn't load: the likely cause and fix, in plain words (Windows only for now). */
+  presageHint?: string;
   model: string;
   /** Set when SENTRY_TRACE_URL is: a link template with {trace} in it. */
   traceUrl?: string;

@@ -74,6 +74,7 @@ export function Setup() {
             <span className="chip"><span className="dot" style={{ background: f?.sentry ? 'var(--belly)' : 'var(--faint)' }} />Tracing {f?.sentry ? 'on' : 'off'}</span>
           </div>
         )}
+        {health?.presageHint && f?.presage && health.presageSdk !== 'loaded' && <div className="notice">Presage could not start on this computer. {health.presageHint}</div>}
         {health && !f?.presage && <div className="notice">No Presage key yet, so this take can only find your phrases from the microphone. Add PRESAGE_API_KEY to .env for breathing.</div>}
         {err && <div className="notice">{err}</div>}
         <button className="btn btn-primary" disabled={!agree || !lyrics.trim() || busy} onClick={start}>Continue to the camera</button>

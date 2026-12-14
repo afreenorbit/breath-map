@@ -70,8 +70,9 @@ async function main() {
 
   // ---- Presage
   const sdkOk = await step('Presage SDK loads on this computer', async () => {
-    const { mod, error } = await loadSdk();
-    return mod ? ['PASS', `SmartSpectra ${mod.SmartSpectraSDK?.version ?? ''}`.trim()] : ['FAIL', `could not load (${error}). Supported: Apple Silicon Mac, Linux x64/arm64, Windows x64`];
+    const { mod, error, hint } = await loadSdk();
+    return mod ? ['PASS', `SmartSpectra ${mod.SmartSpectraSDK?.version ?? ''}`.trim()]
+      : ['FAIL', `could not load (${error}).` + (hint ? `\n      Fix: ${hint}` : ' Supported: Apple Silicon Mac, Linux x64/arm64, Windows x64')];
   });
 
   if (opt.fetch && !findClip().video) {
