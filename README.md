@@ -106,4 +106,4 @@ and lyrics, never video. Sessions are files in `data/`, and every report has a D
 URSing dataset (University of Rochester, Zenodo 10.5281/zenodo.6404999, CC BY 4.0) · "Amazing Grace" (public domain) ·
 Fraunces, Inter and JetBrains Mono (SIL OFL).
 
-More: [Sentry tracing write-up](docs/sentry-tracing.md) · [judging criteria](docs/judging.md) · [demo outline](docs/demo-video.md)
+More: [Sentry tracing write-up](docs/sentry-tracing.md)
