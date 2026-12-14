@@ -25,6 +25,8 @@ export interface RawSession {
   words?: WordStamp[];
   audioFile?: string;
   hints?: string[];
+  /** How well Presage could see the singer during a live take (counts from its readiness codes and the frame feed). */
+  reading?: LiveReading;
   analysis?: Analysis;
   coach?: CoachReport;
   chat?: ChatTurn[];
@@ -37,6 +39,8 @@ export interface Inhale {
   chestShare: number; // 0..1, share of the rise that came from the chest trace
   catchBreath: boolean;
   inGap: boolean;     // happened while the singer was silent
+  /** camera = Presage alone; camera+mic = timing set by the silent window the microphone heard. */
+  via?: 'camera' | 'camera+mic';
 }
 
 export interface Phrase {
@@ -100,6 +104,8 @@ export interface Analysis {
   alignment: 'words' | 'syllables' | 'none';
   /** Only when Presage heart rate was on (PRESAGE_PULSE=true) and stable enough. */
   heart?: HeartSummary;
+  /** How much to trust the breathing reading (null without breathing data). */
+  quality?: ReadingQuality | null;
   /** 10 Hz curves for drawing: chest/belly motion and estimated air, all scaled 0..1-ish. */
   curve: { t: number; chest: number; belly: number; air: number }[];
 }
@@ -150,7 +156,34 @@ export interface CoachReport {
   traceId?: string;
   usage?: { inputTokens: number; outputTokens: number };
   run?: AgentRun;
+  /** The singer's 👍/👎 on this advice, also sent to Sentry as user feedback on the run's trace. */
+  feedback?: CoachFeedback;
 }
+
+/** Presage readiness during a live take: how often it said "ok", what got in the way, and how smooth the frame feed was. */
+export interface LiveReading {
+  framesSent: number;
+  framesFailed: number;
+  /** Times the browser stalled long enough that the gap had to be closed before Presage saw it. */
+  stalls: number;
+  /** Readiness reports from Presage, by code (0 = ok). */
+  codes: Record<string, number>;
+}
+
+/** How much to trust this take's breathing reading. */
+export interface ReadingQuality {
+  /** Share of the take with a fresh camera breathing sample (no hole longer than 1 s). */
+  coverage: number;
+  /** Share of Presage's readiness reports that said ok (live takes only). */
+  okShare: number | null;
+  /** The framing problems Presage reported most, in plain words, most frequent first. */
+  issues: { code: number; advice: string; share: number }[];
+  /** Breaths whose timing came from the silent window the microphone heard. */
+  timedByMic: number;
+  level: 'good' | 'fair' | 'poor';
+}
+
+export interface CoachFeedback { vote: 'up' | 'down'; note?: string; at: string; eventId?: string }
 
 export interface ChatTurn { role: 'user' | 'coach'; text: string; at: string }
 
@@ -169,7 +202,7 @@ export interface Health {
 export type LiveServerMsg =
   | { type: 'status'; state: 'starting' | 'running' | 'stopped' | 'error' | 'no-key' | 'no-sdk'; message?: string }
   | { type: 'trace'; chest: TracePoint[]; belly: TracePoint[]; rate?: number }
-  | { type: 'hint'; code: number; hint: string }
+  | { type: 'hint'; code: number; hint: string; advice: string }
   | { type: 'error'; code: number; message: string; retryable: boolean };
 
 /** JSON messages the browser sends over the live WebSocket (video frames go as binary). */

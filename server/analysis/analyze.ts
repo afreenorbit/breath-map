@@ -1,6 +1,7 @@
 import type { Analysis, Inhale, Phrase, RawSession } from '../../shared/types.js';
-import { airAt, buildSignal, findInhales } from './breath.js';
-import { findPhrases, loudnessGrid, PHRASE_DT } from './phrases.js';
+import { airAt, buildSignal, findInhales, fuseWithVoice } from './breath.js';
+import { breathGaps, findPhrases, loudnessGrid, PHRASE_DT } from './phrases.js';
+import { readingQuality } from './quality.js';
 import { alignLyrics, parseLyrics } from './align.js';
 import { mean } from './signal.js';
 import { breathSupportScore } from './yourCode.js';
@@ -15,7 +16,8 @@ export function analyze(session: RawSession): Analysis {
   const singing = (t: number) => spans.some((s) => t >= s.start && t <= s.end);
   const hasBreathing = session.chest.length + session.belly.length >= 20;
   const sig = buildSignal(session.chest, session.belly, duration, singing);
-  const inhales: Inhale[] = hasBreathing ? findInhales(sig, singing) : [];
+  // Camera breaths, timed with the silent windows the microphone heard (see fuseWithVoice).
+  const inhales: Inhale[] = hasBreathing ? fuseWithVoice(sig, findInhales(sig, singing), breathGaps(spans, 0.2, duration)) : [];
   const loud = loudnessGrid(session.rms, duration);
 
   const phrases: Phrase[] = spans.map((s, index) => {
@@ -102,5 +104,6 @@ export function analyze(session: RawSession): Analysis {
     stats: { ...base, supportScore },
     alignment,
     ...(heart ? { heart } : {}),
+    quality: hasBreathing ? readingQuality(session, inhales, duration) : null,
   };
 }

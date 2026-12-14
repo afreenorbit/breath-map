@@ -88,3 +88,65 @@ export function findInhales(sig: BreathSignal, singing: (t: number) => boolean):
   }
   return out;
 }
+
+export interface SilentGap { start: number; end: number }
+
+/** Biggest rise of the volume signal inside [a, b] (seconds): how much, and from when to when. */
+function riseIn(sig: BreathSignal, a: number, b: number, range: number) {
+  const v = sig.volume;
+  const i0 = Math.max(0, Math.round(a / sig.dt)), i1 = Math.min(v.length - 1, Math.round(b / sig.dt));
+  let lo = Infinity, li = i0, best = 0, from = i0, to = i0;
+  for (let i = i0; i <= i1; i++) {
+    if (v[i] < lo) { lo = v[i]; li = i; }
+    if (v[i] - lo > best) { best = v[i] - lo; from = li; to = i; }
+  }
+  return { amount: best / range, from: from * sig.dt, to: to * sig.dt, chestUp: Math.max(0, sig.chest[to] - sig.chest[from]), bellyUp: Math.max(0, sig.belly[to] - sig.belly[from]) };
+}
+
+/** How far a camera rise may sit from a silent window and still be read as the breath taken in it (Presage smooths over ~0.5 s). */
+export const FUSE_PAD = 0.5;
+/** Smallest rise (share of this take's breathing range) that counts as a catch breath inside a silent window. */
+export const FUSE_MIN_RISE = 0.15;
+
+/**
+ * Camera + microphone. Presage sees the chest and belly rise, but a rise is slow (trough to
+ * peak can take seconds) and its start often lands while the voice is still going. The
+ * microphone knows exactly when the singer was silent, and a singer can only breathe in then.
+ * So: a camera breath whose rise passes through a silent window is placed in that window;
+ * a rise that crosses two windows is two breaths; and a window with no camera breath gets a
+ * catch breath only if the camera shows a small rise inside it. A gap with no camera motion
+ * stays empty, so the microphone never invents a breath on its own.
+ */
+export function fuseWithVoice(sig: BreathSignal, inhales: Inhale[], gaps: SilentGap[]): Inhale[] {
+  const range = percentile(sig.volume, 90) - percentile(sig.volume, 10);
+  if (range <= 1e-9 || !gaps.length) return inhales;
+  const near = (ih: { start: number; peak: number }, g: SilentGap) => ih.peak >= g.start - FUSE_PAD && ih.start <= g.end + FUSE_PAD;
+  const inside = (t: number, g: SilentGap) => t >= g.start && t <= g.end;
+  const share = (c: number, b: number) => (c + b > 0 ? Math.round((c / (c + b)) * 100) / 100 : 0.5);
+  const out: Inhale[] = [];
+  const filled = new Set<SilentGap>();
+
+  for (const ih of inhales) {
+    const mid = (ih.start + ih.peak) / 2;
+    const already = gaps.find((g) => inside(ih.start, g) || inside(mid, g));
+    if (already) { out.push({ ...ih, via: 'camera' }); filled.add(already); continue; }
+    // Windows this rise passes through, each with the part of the rise that happened there.
+    const hit = gaps.filter((g) => near(ih, g) && !filled.has(g))
+      .map((g) => ({ g, r: riseIn(sig, Math.max(ih.start, g.start - FUSE_PAD), Math.min(ih.peak, g.end + FUSE_PAD), range) }))
+      .filter((x) => x.r.amount >= FUSE_MIN_RISE);
+    if (!hit.length) { out.push({ ...ih, via: 'camera' }); continue; } // a rise while singing stays where it was: the check counts it as a miss
+    for (const { g, r } of hit) {
+      filled.add(g);
+      const start = Math.min(Math.max(r.from, g.start), g.end);
+      out.push({ ...ih, start, peak: Math.max(start, r.to), depth: Math.round(r.amount * 100) / 100, chestShare: share(r.chestUp, r.bellyUp), catchBreath: hit.length > 1 ? true : ih.catchBreath, inGap: true, via: 'camera+mic' });
+    }
+  }
+  for (const g of gaps) {
+    if (filled.has(g)) continue;
+    const r = riseIn(sig, g.start - FUSE_PAD, g.end + FUSE_PAD, range);
+    if (r.amount < FUSE_MIN_RISE) continue;
+    const start = Math.min(Math.max(r.from, g.start), g.end);
+    out.push({ start, peak: Math.max(start, r.to), depth: Math.round(r.amount * 100) / 100, chestShare: share(r.chestUp, r.bellyUp), catchBreath: true, inGap: true, via: 'camera+mic' });
+  }
+  return out.sort((a, b) => a.start - b.start);
+}

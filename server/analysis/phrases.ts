@@ -43,3 +43,17 @@ export function findPhrases(rms: RmsPoint[], duration: number, opts = { mergeGap
       return { start: sp.s * PHRASE_DT, end: sp.e * PHRASE_DT, meanLoudness: (m - floor) / (top - floor) };
     });
 }
+
+/** Breath gaps: silence between two phrases, at least minGap long. */
+export function breathGaps(phrases: VoicedSpan[], minGap = 0.2, duration?: number) {
+  const gaps: { start: number; end: number }[] = [];
+  // Silence before the first phrase and after the last one count too (people breathe before singing).
+  if (duration !== undefined && phrases.length && phrases[0].start >= minGap) gaps.push({ start: 0, end: phrases[0].start });
+  for (let i = 1; i < phrases.length; i++) {
+    const s = phrases[i - 1].end, e = phrases[i].start;
+    if (e - s >= minGap) gaps.push({ start: s, end: e });
+  }
+  const last = phrases.at(-1);
+  if (duration !== undefined && last && duration - last.end >= minGap) gaps.push({ start: last.end, end: duration });
+  return gaps;
+}

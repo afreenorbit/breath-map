@@ -8,8 +8,9 @@
  */
 import { spawn } from 'node:child_process';
 import type { Inhale, RmsPoint, TracePoint } from '../../shared/types.js';
-import { findPhrases, type VoicedSpan } from '../analysis/phrases.js';
-import { buildSignal, findInhales } from '../analysis/breath.js';
+import { breathGaps, findPhrases } from '../analysis/phrases.js';
+export { breathGaps };
+import { buildSignal, findInhales, fuseWithVoice } from '../analysis/breath.js';
 
 /** Loudness envelope (50 Hz) of any audio/video file, via ffmpeg. */
 export async function rmsFromFile(file: string, hz = 50): Promise<RmsPoint[]> {
@@ -42,20 +43,6 @@ export interface GapScore {
   recall: number;        // share of gaps that contain an inhale
   precision: number;     // share of inhales that start inside a gap
   offsetSec: number;
-}
-
-/** Breath gaps: silence between two phrases, at least minGap long. */
-export function breathGaps(phrases: VoicedSpan[], minGap = 0.2, duration?: number) {
-  const gaps: { start: number; end: number }[] = [];
-  // Silence before the first phrase and after the last one count too (people breathe before singing).
-  if (duration !== undefined && phrases.length && phrases[0].start >= minGap) gaps.push({ start: 0, end: phrases[0].start });
-  for (let i = 1; i < phrases.length; i++) {
-    const s = phrases[i - 1].end, e = phrases[i].start;
-    if (e - s >= minGap) gaps.push({ start: s, end: e });
-  }
-  const last = phrases.at(-1);
-  if (duration !== undefined && last && duration - last.end >= minGap) gaps.push({ start: last.end, end: duration });
-  return gaps;
 }
 
 export function scoreInhales(inhales: Pick<Inhale, 'start' | 'peak'>[], gaps: { start: number; end: number }[], tol = 0.3, offsetSec = 0): GapScore {
@@ -92,8 +79,12 @@ export function evaluate(chest: TracePoint[], belly: TracePoint[], rms: RmsPoint
   const phrases = findPhrases(rms, duration);
   const singing = (t: number) => phrases.some((p) => t >= p.start && t <= p.end);
   const sig = buildSignal(chest, belly, duration, singing);
-  const inhales = findInhales(sig, singing);
+  const camera = findInhales(sig, singing);
   const gaps = breathGaps(phrases, 0.2, duration);
-  const score = opts.searchOffset ? bestOffset(inhales, gaps) : scoreInhales(inhales, gaps);
-  return { duration, phrases, gaps, inhales, score };
+  const cameraScore = opts.searchOffset ? bestOffset(camera, gaps) : scoreInhales(camera, gaps);
+  // Fuse after any clock shift is known, so the microphone's windows line up with the trace.
+  const shifted = cameraScore.offsetSec ? gaps.map((g) => ({ start: g.start - cameraScore.offsetSec, end: g.end - cameraScore.offsetSec })) : gaps;
+  const inhales = fuseWithVoice(sig, camera, shifted);
+  const score = scoreInhales(inhales, gaps, 0.3, cameraScore.offsetSec);
+  return { duration, phrases, gaps, camera, cameraScore, inhales, score };
 }
