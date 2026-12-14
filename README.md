@@ -119,6 +119,7 @@ Measured on 14 December 2026 (Windows 11, Presage SmartSpectra 3.5.0), first 60 
 | Breaths that started while the voice was silent | 7 of 10 (70%) |
 | Silent gaps with a breath in them | 3 of 9 (33%) |
 | Belly share, longest phrase, support score (report) | 72%, 4.4 s, 68 |
+| Same singer through the live page, 30 s | 22 breaths/min while singing, 6 phrases, 5 breaths, 79% belly, score 74 |
 
 Most breaths Presage finds fall in real gaps, but it misses about two gaps in three: short catch breaths between
 phrases barely move the chest. Presage asked the singer to hold still; she sways slightly, which adds noise.
@@ -138,8 +139,9 @@ npm run screenshots                        # terminal 2: home, how it works, imp
 
 The sample report is coached by the real Groq agent when `GROQ_API_KEY` is set. `REPORT_ID=<session id>` shows a saved
 session instead: the report shots here are the real URSing run above (`ursing:check --save-session`), coached by the rule
-coach because Groq's free tier daily request limit was used up. The live shot uses the browser's fake camera, so
-Presage is running but has no face to read.
+coach because Groq's free tier daily request limit was used up. For the live shots the URSing singer stands in for a
+webcam: 30 s of her video and vocal track are fed to Chrome as its camera and microphone (`FAKE_VIDEO`, `FAKE_AUDIO`), so
+Presage reads her breathing live and the take becomes the report in `live-report.png`.
 
 | | |
 | --- | --- |
@@ -149,6 +151,7 @@ Presage is running but has no face to read.
 | ![Sing setup](docs/screenshots/sing-setup.png) | ![Impact](docs/screenshots/impact.png) |
 | ![Agent runs](docs/screenshots/agent-runs.png) | ![Privacy](docs/screenshots/privacy.png) |
 | ![Sessions](docs/screenshots/sessions.png) | ![Report on a phone](docs/screenshots/report-mobile.png) |
+| ![Report of the live take](docs/screenshots/live-report.png) | |
 
 ## How it works (short version)
 
