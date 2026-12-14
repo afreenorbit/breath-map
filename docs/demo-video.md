@@ -1,15 +1,17 @@
-# Demo video plan (about 2 minutes)
+# Demo video plan (about 2½ minutes)
 
 All three hackathons want a demo video. One recording can serve all three if you cut it slightly differently.
 
-| Time | Show | Say (in your own words) |
-| --- | --- | --- |
-| 0:00–0:15 | Home page, orb breathing | The problem: singers run out of air and can't see why. Teachers mark breaths in pencil; most singers have no teacher. |
-| 0:15–0:30 | Sing → lyrics → consent card | Paste lyrics, read the consent card (camera only while recording, where data goes). |
-| 0:30–1:00 | Live page while you sing 2–3 lines | The countdown, the chest and belly ribbon moving, the belly-share meter, the breathing-signal chip. (Presage: this is the live signal.) |
-| 1:00–1:30 | Report | Run-outs underlined, breath marks on the words, hover a mark, press play on Replay and let the words light up. Ask the coach "why did I run out on line 2?" |
-| 1:30–1:45 | Sentry trace of that take | `analyze_take` → breath analysis → `invoke_agent` → tool calls and tokens. A failed tool call shown as an error. (Sentry's part.) |
-| 1:45–2:00 | Breath trainer and Progress | Hiss timer, then the progress charts. Close on who it helps. |
+| Time | Show | Say (in your own words) | Scores on |
+| --- | --- | --- | --- |
+| 0:00–0:15 | Home page, 3D breathing orb | The problem: singers run out of air and can't see why. Teachers mark breaths in pencil; 54 million US choir singers mostly practise alone. | Impact |
+| 0:15–0:25 | Sing → lyrics → consent card | Paste lyrics, read the consent card (camera only while recording, where data goes). | Presage: consent |
+| 0:25–0:55 | Live page while you sing 2–3 lines | The countdown, the chest and belly ribbon moving, the belly-share meter, the signal chip. (Presage: this is the live signal.) | Presage, Technical Skill |
+| 0:55–1:25 | Report | Run-outs underlined, breath marks on the words, Replay with the words lighting up, "See it in 3D". Ask the coach "why did I run out on line 2?" | Creativity, Innovation |
+| 1:25–1:45 | Practise a line | Sing the flagged line with the pace guide and get a score for breathing at the marks. | Completion |
+| 1:45–2:00 | Compare two takes, then "Send to your teacher" | Line by line, what got better; the one-file handout a teacher can open anywhere. | Impact (venture) |
+| 2:00–2:20 | Sentry trace and the Agent runs page | `analyze_take` → breath analysis → `invoke_agent` → tool calls and tokens, a failed tool call as an error; time, tokens and cost per run. (Sentry's part.) | Sentry, Technical Skill |
+| 2:20–2:30 | Your `YOUR CODE` parts on screen | Say which parts you wrote during the event and which are services the app calls. | LaunchHacks own-code rule, Innovation |
 
 Tips:
 - Sit back so shoulders and chest are in frame, in front light. Plain, fitted top reads better than a baggy hoodie.
