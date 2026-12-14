@@ -116,7 +116,7 @@ export function ReportView({ s, onDeleted }: { s: RawSession; onDeleted: () => v
         <LyricSheet a={a} marks={c.marks} now={now} />
         <div style={{ display: 'grid', gap: 16 }}>
           <div className="card">
-            <div className="eyebrow">{c.by === 'agent' ? `AI coach · ${c.model}` : 'Coach (basic rules · add a Groq key for the AI coach)'}</div>
+            <div className="eyebrow">{c.by === 'agent' ? `AI coach · ${c.model}` : c.run?.outcome === 'failed' ? 'Coach (basic rules · the AI coach could not be reached)' : 'Coach (basic rules · add a Groq key for the AI coach)'}</div>
             <p style={{ fontSize: 17, marginBottom: 8 }}>{c.summary}</p>
             {c.focus.length > 0 && (
               <>
