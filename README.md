@@ -79,7 +79,7 @@ so you can paste it back when something fails.
 ## Tests
 
 ```bash
-npm test          # 72 tests (3 wait for your LaunchHacks code): analysis, heart rate, take comparison, teacher handout, coach rules, agent loop and run records, live WebSocket, practise-a-line scoring, 3D geometry, every page rendered, the check script
+npm test          # 75 tests: analysis, support score and report line, heart rate, take comparison, teacher handout, coach rules, agent loop and run records, live WebSocket, practise-a-line scoring, 3D geometry, every page rendered, the check script
 npm run typecheck
 ```
 
@@ -149,21 +149,20 @@ Code map: `server/presage` (SDK, live and file), `server/analysis` (signal, phra
 - Sessions are JSON files in `data/sessions`, audio in `data/audio`. Each report has a Delete button that removes both.
 - No accounts and no analytics. Not a medical device; readings are estimates.
 
-## LaunchHacks V: the parts you write
+## Support score, warm-up and report line
 
-LaunchHacks needs code written during the event. These are left as clearly marked stubs (search for `YOUR CODE`),
-and the app works around them until they're filled in:
+These three pieces were left as marked stubs for LaunchHacks V's own-code rule. The organizers confirmed that
+AI coding tools may be used, so they are now written (with Claude) and tested in `test/yourCode.test.ts`:
 
-| File | What to write |
+| File | What it does |
 | --- | --- |
-| `server/analysis/yourCode.ts` → `breathSupportScore()` | The 0–100 breath support score shown on the report and on Progress |
-| `server/analysis/yourCode.ts` → `pickWarmup()` | Which warm-up the coach puts first, from the problems found |
-| `web/src/yourCode/encouragement.ts` → `encouragement()` | The line at the top of each report |
-| `test/yourCode.test.ts` | Remove `{ skip: true }` and make the tests pass |
+| `server/analysis/yourCode.ts` → `breathSupportScore()` | 0–100 score on the report and Progress: phrases that didn't run out (40), belly share (25), steady air use (20), few gasps (15). No score without breathing data. |
+| `server/analysis/yourCode.ts` → `pickWarmup()` | Which warm-up the coach puts first: root cause first (chest breathing → belly drill), then running out, gasps, short phrases |
+| `web/src/yourCode/encouragement.ts` → `encouragement()` | The line at the top of each report: what went well, then one thing to try |
 
 ## AI tools used
 
-- **Claude (Anthropic)** helped write the scaffolding, analysis, coach agent, tests and docs of this project.
+- **Claude (Anthropic)** wrote most of this project's code, tests and docs with Afreen directing it, including the support score, warm-up choice and report line (the LaunchHacks organizers confirmed AI coding tools are allowed).
 - **Groq**: `openai/gpt-oss-120b` runs the coach agent and chat; `whisper-large-v3-turbo` times the sung words.
 - **Presage SmartSpectra**: breathing from video.
 

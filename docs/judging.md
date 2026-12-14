@@ -19,11 +19,11 @@ Skill**. The rubric chart (an image on the rules page, read from a screenshot on
 The rules page's text also asks "Could the project be further developed into a venture?": that sits under Impact above.
 
 To score at the top of Innovation, say in the video and Devpost text which parts you wrote and which are services
-you call, and show the three `YOUR CODE` parts working.
+you call, and show the support score and report line working.
 
 Rules to meet:
-- **Your own code, written during the event.** Fill in the `YOUR CODE` parts (see README) and commit as you go so the
-  version history shows your work.
+- **Code written during the event.** You confirmed with the organizers that AI coding tools may be used. Commit
+  as you go so the version history shows the work happened in the window.
 - **Cite AI tools** in the project description: the README's "AI tools used" section lists them.
 - **Submit:** a video of the project and the code repository.
 

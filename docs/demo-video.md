@@ -11,7 +11,7 @@ All three hackathons want a demo video. One recording can serve all three if you
 | 1:25–1:45 | Practise a line | Sing the flagged line with the pace guide and get a score for breathing at the marks. | Completion |
 | 1:45–2:00 | Compare two takes, then "Send to your teacher" | Line by line, what got better; the one-file handout a teacher can open anywhere. | Impact (venture) |
 | 2:00–2:20 | Sentry trace and the Agent runs page | `analyze_take` → breath analysis → `invoke_agent` → tool calls and tokens, a failed tool call as an error; time, tokens and cost per run. (Sentry's part.) | Sentry, Technical Skill |
-| 2:20–2:30 | Your `YOUR CODE` parts on screen | Say which parts you wrote during the event and which are services the app calls. | LaunchHacks own-code rule, Innovation |
+| 2:20–2:30 | The README's AI tools section | Say how you built it (with Claude, which the organizers allowed) and which parts are services the app calls. | LaunchHacks AI-citation rule, Innovation |
 
 Tips:
 - Sit back so shoulders and chest are in frame, in front light. Plain, fitted top reads better than a baggy hoodie.
