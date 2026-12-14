@@ -20,6 +20,7 @@
     "ursing:check": "tsx scripts/ursing/check.ts",
     "ursing:fixture": "tsx scripts/ursing/fixture.ts",
     "quality": "tsx --import ./server/instrument.ts scripts/quality.ts",
+    "adaption": "tsx --import ./server/instrument.ts scripts/adaption/cli.ts",
     "check": "tsx --import ./server/instrument.ts scripts/e2e.ts",
     "screenshots": "node scripts/screenshots.mjs"
   },

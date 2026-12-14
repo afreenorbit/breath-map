@@ -7,3 +7,4 @@ scripts/ursing/clips/
 scripts/ursing/out/
 !data/sessions/.gitkeep
 e2e-report.txt
+data/adaption/
