@@ -36,7 +36,7 @@ export function Live({ id }: { id: string }) {
       if (m.rate) setRate(Math.round(m.rate));
       if (m.chest.length || m.belly.length) setLastTraceAt(Date.now());
     } else if (m.type === 'hint') {
-      setHint(m.hint);
+      setHint(m.code === 0 ? '' : m.advice || m.hint);
     } else if (m.type === 'status') {
       if (m.state === 'no-key') setStatus('Breathing is off: no Presage key. Your phrases will still be found from the microphone.');
       else if (m.state === 'no-sdk') setStatus(m.message ?? 'Presage SDK not available on this machine.');
@@ -110,7 +110,7 @@ export function Live({ id }: { id: string }) {
             {settling && <div className="settle"><div className="settle-n">{4 - Math.floor(now)}</div><div>Breathe normally… then start singing</div></div>}
             <div className="overlay">
               {phase === 'recording' ? <span className="rec"><span className="dot" /> REC {mm}</span> : <span className="rec">Camera off</span>}
-              {hint && <span className="chip" style={{ background: 'rgba(0,0,0,0.55)' }}>{hint}</span>}
+              {hint && <span className="chip framing-tip" role="status"><span className="dot" style={{ background: 'var(--gold)' }} />{hint}</span>}
             </div>
           </div>
           <div className="muted" style={{ fontSize: 14 }}>

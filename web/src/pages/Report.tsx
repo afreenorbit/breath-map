@@ -6,7 +6,7 @@ import { Loading } from '../components/Chrome';
 import { Timeline } from '../components/Timeline';
 import { AirLandscape } from '../components/AirLandscape';
 import { LyricSheet } from '../components/LyricSheet';
-import { CoachChat, Drills } from '../components/Coach';
+import { CoachChat, CoachVote, Drills, ReadingCard } from '../components/Coach';
 import { encouragement } from '../yourCode/encouragement';
 import { HeartCard } from '../components/HeartCard';
 import { CompareWith } from './Compare';
@@ -125,7 +125,9 @@ export function ReportView({ s, onDeleted }: { s: RawSession; onDeleted: () => v
               </>
             )}
             {c.usage && <div className="faint" style={{ fontFamily: 'var(--mono)', fontSize: 12, marginTop: 14 }}>{c.usage.inputTokens + c.usage.outputTokens} tokens{c.traceId ? ` · trace ${c.traceId.slice(0, 8)}` : ''}{c.traceId && traceTpl && /^[0-9a-f]{32}$/i.test(c.traceId) && <> · <a href={traceTpl.replace('{trace}', c.traceId)} target="_blank" rel="noreferrer">open in Sentry ↗</a></>} · <a href="#/agent">how it ran</a></div>}
+            <CoachVote key={s.id} sessionId={s.id} initial={c.feedback} />
           </div>
+          {a.quality && <ReadingCard q={a.quality} breaths={a.stats.breaths} />}
           {a.heart && <HeartCard h={a.heart} duration={s.durationSec} />}
           <CoachChat sessionId={s.id} initial={s.chat ?? []} />
         </div>

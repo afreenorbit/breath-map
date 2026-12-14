@@ -1,4 +1,4 @@
-import type { Health, RawSession, ChatTurn, AgentRun } from '../../../shared/types';
+import type { Health, RawSession, ChatTurn, AgentRun, CoachFeedback } from '../../../shared/types';
 
 async function j<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -50,6 +50,8 @@ export const api = {
     x.onerror = () => reject(new Error('Upload failed. Is the server running?'));
     x.send(file);
   }),
+  feedback: (id: string, vote: 'up' | 'down', note?: string) =>
+    fetch(`/api/sessions/${id}/feedback`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ vote, note }) }).then((r) => j<CoachFeedback>(r)),
   demo: () => fetch('/api/demo', { method: 'POST' }).then((r) => j<RawSession>(r)),
   remove: (id: string) => fetch(`/api/sessions/${id}`, { method: 'DELETE' }).then((r) => j<{ deleted: boolean }>(r)),
 };
