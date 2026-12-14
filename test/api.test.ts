@@ -20,6 +20,8 @@ before(async () => {
     GROQ_MODEL: 'fake-model',
     GROQ_PRICE_IN: '0.33', GROQ_PRICE_OUT: '0.71', SENTRY_TRACE_URL: 'https://example.sentry.io/traces/{trace}/',
     TRANSCRIBE_AUDIO: 'false',
+    // Every fake run costs more than this, so each one should raise an over-budget issue.
+    AGENT_BUDGET_USD: '0.000001',
     SENTRY_DSN: `http://publickey@127.0.0.1:${sentry.port}/1`,
   });
 });
@@ -147,6 +149,45 @@ test('analysing a take is one Sentry trace: analyze_take > breath_analysis (with
   assert.ok(bodies.includes('breath_map.ran_out'), 'analysis attributes');
   assert.ok(bodies.includes(traceId), 'agent span shares the take trace');
   assert.ok(!bodies.includes('test-key-not-real'));
+});
+
+/** Waits until the fake Sentry has received envelopes (sent after `from`) that match every pattern. */
+async function sentryGot(from: number, ...want: RegExp[]) {
+  let bodies = '';
+  for (let i = 0; i < 50; i++) {
+    bodies = sentry.seen.slice(from).map((r) => r.body).join('\n');
+    if (want.every((re) => re.test(bodies))) break;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  return bodies;
+}
+
+test('coach feedback: thumbs up/down is saved with the take and sent to Sentry on the coach run\'s trace', async () => {
+  const demo = await j('/api/demo?coach=agent', { method: 'POST' });
+  const traceId = demo.body.coach.traceId as string;
+  const before = sentry.seen.length;
+  const bad = await j(`/api/sessions/${demo.body.id}/feedback`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ vote: 'maybe' }) });
+  assert.equal(bad.status, 400);
+  const fb = await j(`/api/sessions/${demo.body.id}/feedback`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ vote: 'down', note: 'the drill was too long' }) });
+  assert.equal(fb.status, 200);
+  assert.equal(fb.body.vote, 'down');
+  const saved = await j(`/api/sessions/${demo.body.id}`);
+  assert.equal(saved.body.coach.feedback.note, 'the drill was too long');
+  const bodies = await sentryGot(before, /"type":"feedback"/, new RegExp(traceId));
+  assert.match(bodies, /"type":"feedback"/, 'a feedback event');
+  assert.match(bodies, /Not helpful: the drill was too long/);
+  const fbEvent = bodies.split('\n').find((l) => l.includes('"contexts"') && l.includes('Not helpful')) ?? '';
+  assert.ok(fbEvent.includes(traceId), 'the feedback sits on the coach run\'s trace');
+});
+
+test('a coach run over its cost budget raises a Sentry warning issue with the run attached', async () => {
+  const demo = await j('/api/demo?coach=agent', { method: 'POST' });
+  assert.equal(demo.body.coach.by, 'agent');
+  // From the start: the fake model costs the same every run, and Sentry drops a repeat of the event just sent.
+  const bodies = await sentryGot(0, /Coach agent run over budget/);
+  assert.match(bodies, /Coach agent run over budget: cost \$/);
+  assert.match(bodies, /coach-over-budget/, 'grouped by its own fingerprint');
+  assert.match(bodies, /breath_map\.over_budget/);
 });
 
 test('audio upload, list and delete', async () => {

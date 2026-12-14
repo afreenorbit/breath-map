@@ -33,6 +33,9 @@ export class PresageLive extends EventEmitter {
   readonly pulse: { t: number; bpm: number; confidence: number }[] = [];
   private lastPulse = -Infinity;
   readonly hints: string[] = [];
+  /** Readiness reports by code (0 = ok). */
+  readonly codes: Record<string, number> = {};
+  private lastCode = -1;
   framesSent = 0;
   framesFailed = 0;
   private static busy = false;
@@ -70,7 +73,10 @@ export class PresageLive extends EventEmitter {
       }
     });
     sdk.on('validationStatus', (code: number, _ts: number, hint: string) => {
-      if (code !== 0 && hint) { this.hints.push(hint); this.emit('hint', code, hint); }
+      this.codes[code] = (this.codes[code] ?? 0) + 1;
+      if (code !== 0 && hint) this.hints.push(hint);
+      // Tell the page when the state changes, including back to ok, so its advice clears.
+      if (code !== this.lastCode) { this.lastCode = code; this.emit('hint', code, hint ?? ''); }
     });
     sdk.on('error', (code: number, message: string, retryable: boolean) => this.emit('error', code, message, retryable));
     sdk.on('processingStatus', (s: number) => this.emit('status', 'running', `processing status ${s}`));
@@ -102,6 +108,9 @@ export class PresageLive extends EventEmitter {
       console.warn('[presage] sendFrame failed', err);
     }
   }
+
+  /** Browser stalls closed so far. */
+  get stalls() { return this.shifts.length; }
 
   /** Seconds since the take started, for a timestamp Presage returns. */
   private sec(tsUs: number) {

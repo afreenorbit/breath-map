@@ -18,6 +18,8 @@ import { audioPath, deleteSession, listAgentRuns, listSessions, loadSession, new
 import { summarizeRuns } from './coach/runs.js';
 import { FRAME_HEADER_BYTES, type Health, type LiveClientMsg, type LiveServerMsg, type RawSession } from '../shared/types.js';
 import { exportHtml, exportFileName } from './export.js';
+import { recordLiveTake, sendCoachFeedback } from './observe.js';
+import { adviceFor } from '../shared/readiness.js';
 
 const app = express();
 app.use(express.json({ limit: '5mb' }));
@@ -129,6 +131,19 @@ app.post('/api/sessions/:id/analyze', async (req, res) => {
   res.json(s);
 });
 
+/** The singer's thumbs up/down on the coach's advice. Saved with the take and sent to Sentry as feedback on the run's trace. */
+app.post('/api/sessions/:id/feedback', async (req, res) => {
+  const s = await loadSession(req.params.id);
+  if (!s?.coach) return void res.status(404).json({ error: 'analyse the session first' });
+  const vote = req.body?.vote;
+  if (vote !== 'up' && vote !== 'down') return void res.status(400).json({ error: 'vote must be up or down' });
+  const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 500) || undefined : undefined;
+  const eventId = sendCoachFeedback(s.id, s.coach, vote, note);
+  s.coach.feedback = { vote, note, at: new Date().toISOString(), eventId };
+  await saveSession(s);
+  res.json(s.coach.feedback);
+});
+
 app.post('/api/sessions/:id/chat', async (req, res) => {
   const s = await loadSession(req.params.id);
   if (!s?.analysis) return void res.status(404).json({ error: 'analyse the session first' });
@@ -189,7 +204,7 @@ function setupLive(ws: WebSocket, s: RawSession, bind: (h: (data: unknown, isBin
   const send = (msg: LiveServerMsg) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(msg));
   const live = new PresageLive();
   live.on('trace', (chest, belly, rate) => send({ type: 'trace', chest, belly, rate }));
-  live.on('hint', (code, hint) => send({ type: 'hint', code, hint }));
+  live.on('hint', (code, hint) => send({ type: 'hint', code, hint, advice: adviceFor(code, hint) }));
   live.on('error', (code, message, retryable) => send({ type: 'error', code, message, retryable }));
   live.on('status', (state, message) => send({ type: 'status', state, message }));
   let started = false;
@@ -201,11 +216,12 @@ function setupLive(ws: WebSocket, s: RawSession, bind: (h: (data: unknown, isBin
     if (!started) return;
     started = false;
     await live.stop();
+    s.reading = { framesSent: live.framesSent, framesFailed: live.framesFailed, stalls: live.stalls, codes: { ...live.codes } };
     takeSpan?.setAttributes({
-      'breath_map.frames_sent': live.framesSent, 'breath_map.frames_failed': live.framesFailed,
       'breath_map.chest_samples': live.chest.length, 'breath_map.belly_samples': live.belly.length,
       'breath_map.loudness_samples': rms.length, 'breath_map.presage_hints': new Set(live.hints).size,
     });
+    recordLiveTake(takeSpan, s.reading, (Date.now() - startedAtMs) / 1000);
     takeSpan?.end();
     s.chest = live.chest;
     s.belly = live.belly;

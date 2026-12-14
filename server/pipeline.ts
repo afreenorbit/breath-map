@@ -2,7 +2,7 @@
  * The whole "analyse a take" pipeline as one Sentry trace:
  *   breath_map.analyze_take
  *   ├─ breath_map.transcribe        (Groq Whisper word timings, when audio is present)
- *   ├─ breath_map.breath_analysis   (phrases, inhales, run-outs; signal quality as attributes)
+ *   ├─ breath_map.breath_analysis   (phrases, inhales timed with the mic, run-outs; reading quality as attributes + metrics)
  *   └─ gen_ai.invoke_agent          (the coach agent, with its model and tool spans)
  * Without SENTRY_DSN these spans are no-ops.
  */
@@ -15,6 +15,7 @@ import { analyze } from './analysis/analyze.js';
 import { transcribeWords } from './transcribe.js';
 import { runCoachAgent } from './coach/agent.js';
 import { ruleCoach } from './coach/fallback.js';
+import { recordAnalysis } from './observe.js';
 
 export async function analyzeTake(s: RawSession, opts: { agent: boolean }) {
   return Sentry.startSpan(
@@ -44,7 +45,11 @@ export async function analyzeTake(s: RawSession, opts: { agent: boolean }) {
           'breath_map.belly_share': a.stats.bellyShare,
           'breath_map.alignment': a.alignment,
           'breath_map.presage_hints': (s.hints ?? []).length,
+          'breath_map.breaths_timed_by_mic': a.quality?.timedByMic ?? 0,
+          'breath_map.reading_coverage': a.quality?.coverage ?? 0,
+          'breath_map.reading_level': a.quality?.level ?? 'none',
         });
+        recordAnalysis(a, s.source, s.durationSec);
         return a;
       });
       s.coach = opts.agent ? await runCoachAgent(s.id, s.analysis) : ruleCoach(s.analysis);

@@ -17,6 +17,7 @@ import { estimateCost } from './cost.js';
 import type { AgentRun } from '../../shared/types.js';
 import { ruleCoach, ruleAnswer } from './fallback.js';
 import { pickWarmup } from '../analysis/yourCode.js';
+import { checkAgentRun } from '../observe.js';
 import { findProblems } from './context.js';
 
 const AGENT = 'breath_coach';
@@ -132,6 +133,8 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
         'breath_map.tool_errors': tools.filter((t) => !t.ok).length,
         ...(r.costUsd != null ? { 'breath_map.cost_usd': r.costUsd } : {}),
       });
+      const over = checkAgentRun(sessionId, r);
+      if (over.length) agentSpan.setAttribute('breath_map.over_budget', over.join(', '));
 
       // If the model never finished or placed nothing, fill the gaps from the rule coach.
       const rules = ruleCoach(a);
