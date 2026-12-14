@@ -18,6 +18,8 @@ import { ruleCoach, ruleAnswer } from './fallback.js';
 import { pickWarmup } from '../analysis/yourCode.js';
 import { findProblems } from './context.js';
 
+const FINISH_ONLY = TOOL_DEFS.filter((t) => t.function.name === 'finish');
+
 const AGENT = 'breath_coach';
 const MAX_ROUNDS = 8;
 const FALLBACK_MODEL = 'llama-3.3-70b-versatile';
@@ -86,8 +88,10 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
             res = await groq.chat.completions.create({
               model,
               messages,
-              tools: TOOL_DEFS,
-              tool_choice: round === MAX_ROUNDS - 1 ? { type: 'function', function: { name: 'finish' } } : 'auto',
+              // On the last round offer only finish: forcing it while listing every tool lets the model
+              // reach for another one, which Groq rejects with a 400.
+              tools: forced ? FINISH_ONLY : TOOL_DEFS,
+              tool_choice: forced ? { type: 'function', function: { name: 'finish' } } : 'auto',
               temperature: 0.4,
               max_completion_tokens: 1200,
             });
@@ -100,6 +104,8 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
               round--;
               continue;
             }
+            // A rejected forced finish should not throw away the marks and drills already placed.
+            if (forced && isToolUseRejected(err)) break;
             throw err;
           }
           inTok += res.usage?.prompt_tokens ?? 0;
@@ -192,6 +198,12 @@ function executeTool(name: string, rawArgs: string, a: Analysis, draft: CoachDra
       }
     },
   );
+}
+
+function isToolUseRejected(err: unknown) {
+  const s = (err as { status?: number })?.status;
+  const m = err instanceof Error ? err.message : '';
+  return s === 400 && /tool_use_failed|tool call validation failed/i.test(m);
 }
 
 function isModelError(err: unknown) {
