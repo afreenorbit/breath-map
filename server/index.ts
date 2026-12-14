@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
 import * as Sentry from '@sentry/node';
-import { traceUrl, config, features } from './config.js';
+import { traceUrl, config, features, coachModel } from './config.js';
 import { askCoach } from './coach/agent.js';
 import { makeSampleSession } from './demo/sample.js';
 import { PresageLive } from './presage/live.js';
@@ -31,7 +31,7 @@ app.get('/api/health', async (_req, res) => {
     features: features(),
     presageSdk: sdk.mod ? 'loaded' : /platform|arch|not supported|Cannot find/i.test(sdk.error ?? '') ? 'unsupported-platform' : 'missing',
     ...(sdk.hint ? { presageHint: sdk.hint } : {}),
-    model: config.coachProvider === 'claude' ? config.claudeModel : config.groqModel,
+    model: coachModel(),
     ...(config.sentryTraceUrl ? { traceUrl: config.sentryTraceUrl } : {}),
   };
   res.json(body);
@@ -263,5 +263,5 @@ function setupLive(ws: WebSocket, s: RawSession, bind: (h: (data: unknown, isBin
 server.listen(config.port, () => {
   const f = features();
   console.log(`Breath Map server on http://localhost:${config.port}`);
-  console.log(`  Presage: ${f.presage ? 'key set' : 'no key (sample mode only)'} · Coach: ${config.coachProvider === 'claude' ? `Claude ${config.claudeModel}` : f.coachAgent ? `Groq ${config.groqModel}` : 'rule-based'} · Sentry: ${f.sentry ? 'on' : 'off'}`);
+  console.log(`  Presage: ${f.presage ? 'key set' : 'no key (sample mode only)'} · Coach: ${f.coachAgent ? `${config.coachProvider === 'adaption' && config.adaptionTrainedUrl ? 'trained' : config.coachProvider} ${coachModel()}` : 'rule-based'} · Sentry: ${f.sentry ? 'on' : 'off'}`);
 });

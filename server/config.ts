@@ -22,6 +22,13 @@ export const config = {
   adaptionApiKey: process.env.ADAPTION_KEY?.trim() || process.env.ADAPTION_API_KEY?.trim() || '',
   adaptionModel: process.env.ADAPTION_MODEL?.trim() || 'deepseek-v4-flash',
   adaptionBaseUrl: process.env.ADAPTION_BASE_URL?.trim() || 'https://api.prod.adaptionlabs.ai/api/v1',
+  /**
+   * The coach AutoScientist trained for us, served by any OpenAI-compatible server (Ollama, vLLM, llama.cpp).
+   * With COACH_PROVIDER=adaption and this set, the coach writes its plan in one call with that model.
+   */
+  adaptionTrainedUrl: process.env.ADAPTION_TRAINED_URL?.trim() || '',
+  adaptionTrainedModel: process.env.ADAPTION_TRAINED_MODEL?.trim() || 'breath-coach',
+  adaptionTrainedKey: process.env.ADAPTION_TRAINED_KEY?.trim() || '',
   /** groq, claude or adaption. Default: Groq when its key is set, then Claude, then Adaption. */
   coachProvider: coachProvider(),
   whisperModel: process.env.GROQ_WHISPER_MODEL?.trim() || 'whisper-large-v3-turbo',
@@ -32,6 +39,12 @@ export const config = {
   /** Where sessions and recordings are saved (default ./data). */
   dataDir: process.env.DATA_DIR ? pathToFileURL(path.resolve(process.env.DATA_DIR) + path.sep) : new URL('../data/', import.meta.url),
 };
+
+/** The model the coach runs on, for the health check and the startup line. */
+export const coachModel = () =>
+  config.coachProvider === 'claude' ? config.claudeModel
+    : config.coachProvider === 'adaption' ? (config.adaptionTrainedUrl ? config.adaptionTrainedModel : config.adaptionModel)
+      : config.groqModel;
 
 export const features = () => ({
   presage: Boolean(config.presageApiKey),
@@ -53,7 +66,7 @@ function coachProvider(): 'groq' | 'claude' | 'adaption' | '' {
   const groq = Boolean(process.env.GROQ_API_KEY?.trim());
   const claude = Boolean(process.env.CLAUDE_API_KEY?.trim() || process.env.ANTHROPIC_API_KEY?.trim());
   if (want === 'claude') return claude ? 'claude' : '';
-  const adaption = Boolean(process.env.ADAPTION_KEY?.trim() || process.env.ADAPTION_API_KEY?.trim());
+  const adaption = Boolean(process.env.ADAPTION_KEY?.trim() || process.env.ADAPTION_API_KEY?.trim() || process.env.ADAPTION_TRAINED_URL?.trim());
   if (want === 'groq') return groq ? 'groq' : '';
   if (want === 'adaption') return adaption ? 'adaption' : '';
   return groq ? 'groq' : claude ? 'claude' : adaption ? 'adaption' : '';

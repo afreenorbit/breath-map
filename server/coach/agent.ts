@@ -19,6 +19,7 @@ import { ruleCoach, ruleAnswer } from './fallback.js';
 import { pickWarmup } from '../analysis/yourCode.js';
 import { checkAgentRun } from '../observe.js';
 import { findProblems } from './context.js';
+import { runTrainedCoach } from '../adaption/trainedCoach.js';
 
 const AGENT = 'breath_coach';
 const MAX_ROUNDS = 12;
@@ -42,6 +43,7 @@ diagnose anything; if something sounds like a health issue, suggest they talk to
 The measurements are estimates from video, so say "it looks like" rather than stating them as facts.`;
 
 export async function runCoachAgent(sessionId: string, a: Analysis): Promise<CoachReport> {
+  if (config.coachProvider === 'adaption' && config.adaptionTrainedUrl) return runTrainedCoach(sessionId, a);
   const llm = coachLlm(SYSTEM, `Song lyrics:\n${a.lines.map((l) => `${l.index}: ${l.text}`).join('\n')}\n\nPlease coach me.`);
   if (!llm) return ruleCoach(a);
 
