@@ -38,6 +38,15 @@ npm run dev               # server on :8787, web app on http://localhost:5173
 
 Production-style: `npm run build && npm start`, then open http://localhost:8787.
 
+### On Windows
+
+- **Visual C++ runtime.** Presage's Windows runtime needs a recent Microsoft Visual C++ Redistributable for Visual Studio 2015-2022 (x64). Install the latest one from Microsoft's "Latest supported Visual C++ Redistributable downloads" page, or run `winget install Microsoft.VCRedist.2015+.x64`, then open a new terminal. Without it the SDK reports "could not load packaged runtime … smartspectra_capi.dll".
+- **Media Feature Pack** on "N" editions of Windows: Settings > Apps > Optional features > Add a feature > Media Feature Pack.
+- **Not in OneDrive.** Keep the project in a plain folder such as `C:\dev\breath-map`, since OneDrive can keep files online-only.
+- **Python 3** for the dataset download (`--fetch`, `npm run ursing:fetch`): from python.org or `winget install Python.Python.3.12`. The scripts try `python3`, `python` and `py -3`.
+
+`npm run check` names any missing piece and its fix when the Presage SDK won't load.
+
 Everything works without keys in a reduced mode, so you can look around first:
 the **sample song** on the home page is a simulated take (clearly labelled), the breath trainer needs only a microphone,
 and without a Groq key the coach falls back to built-in rules.
@@ -51,7 +60,7 @@ and without a Groq key the coach falls back to built-in rules.
 | `SENTRY_DSN` | Sentry → your project → Settings → Client Keys (DSN) | Traces of every coaching run | No tracing |
 
 Optional: `GROQ_MODEL` (default `openai/gpt-oss-120b`), `GROQ_PRICE_IN` and `GROQ_PRICE_OUT` (US$ per million tokens, for cost estimates on other models), `GROQ_WHISPER_MODEL`, `TRANSCRIBE_AUDIO=false` to keep audio
-on your computer, `SENTRY_RECORD_AI_IO=false` to keep prompt text out of Sentry, `SENTRY_TRACE_URL` (open any trace in Sentry, copy its address and put `{trace}` where the trace id was; reports and the Agent runs page then link straight to each run's trace), `PRESAGE_TELEMETRY` (off by default), `PRESAGE_PULSE=true` to also read heart rate from the camera and show how your nerves settle over a take (off by default, practice only), `PORT`.
+on your computer, `SENTRY_RECORD_AI_IO=false` to keep prompt text out of Sentry, `SENTRY_TRACE_URL` (open any trace in Sentry, copy its address and put `{trace}` where the trace id was; reports, the Agent runs page and `npm run check` then link straight to each run's trace), `PRESAGE_TELEMETRY` (off by default), `PRESAGE_PULSE=true` to also read heart rate from the camera and show how your nerves settle over a take (off by default, practice only), `PORT`.
 
 ## Check everything works with your keys (one command)
 
@@ -79,7 +88,7 @@ so you can paste it back when something fails.
 ## Tests
 
 ```bash
-npm test          # 75 tests: analysis, support score and report line, heart rate, take comparison, teacher handout, coach rules, agent loop and run records, live WebSocket, practise-a-line scoring, 3D geometry, every page rendered, the check script
+npm test          # 80 tests: analysis, support score and report line, heart rate, take comparison, teacher handout, coach rules, agent loop and run records, live WebSocket, practise-a-line scoring, 3D geometry, every page rendered, the check script
 npm run typecheck
 ```
 
