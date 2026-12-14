@@ -18,7 +18,7 @@ image hosts can't be opened from where this was written, so **open it yourself a
 
 Not from the rubric, just what to point at if the two missing rows turn out to be the usual hackathon ones:
 technical difficulty → two Presage SDK modes with clock alignment, signal processing for breath detection, a
-tool-using AI agent with failure handling, 3D views, 70 tests; design and presentation → the Pages table in the
+tool-using AI agent with failure handling, 3D views, 72 tests; design and presentation → the Pages table in the
 README, the 3D home page, the printable lyric sheet and the teacher handout.
 
 Rules to meet:

@@ -116,6 +116,20 @@ test('live session over WebSocket: loudness is saved, no Presage key is reported
   assert.equal(an.body.analysis.hasBreathing, false);
 });
 
+test('a live take whose connection drops still keeps the loudness sent so far', async () => {
+  const created = await j('/api/sessions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: 'Drop', lyrics: 'one two' }) });
+  const id = created.body.id;
+  const ws = new WebSocket(`${app.base.replace('http', 'ws')}/ws/live/${id}`);
+  await new Promise((r) => ws.once('open', r));
+  ws.send(JSON.stringify({ type: 'start', width: 4, height: 4, startedAtMs: Date.now() }));
+  ws.send(JSON.stringify({ type: 'rms', points: Array.from({ length: 120 }, (_, i) => ({ t: i / 50, rms: 0.2 })) }));
+  await new Promise((r) => setTimeout(r, 100));
+  ws.terminate(); // no stop message: the connection just dies
+  let saved: { body: { rms: unknown[] } } = { body: { rms: [] } };
+  for (let i = 0; i < 40 && saved.body.rms.length === 0; i++) { await new Promise((r) => setTimeout(r, 100)); saved = await j(`/api/sessions/${id}`); }
+  assert.equal(saved.body.rms.length, 120);
+});
+
 test('analysing a take is one Sentry trace: analyze_take > breath_analysis (with signal attributes) > invoke_agent', async () => {
   const demo = await j('/api/demo', { method: 'POST' });
   const before = sentry.seen.length;

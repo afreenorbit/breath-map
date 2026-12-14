@@ -13,17 +13,60 @@ export interface CaptureHandle {
 
 const W = 480, H = 360, FPS = 24;
 
+/** Plain words for the ways a browser can refuse the camera or microphone. */
+export function captureErrorMessage(e: unknown): string {
+  const name = (e as { name?: string })?.name ?? '';
+  switch (name) {
+    case 'NotAllowedError': case 'PermissionDeniedError':
+      return 'The browser blocked the camera or microphone. Allow both for this page (the camera icon in the address bar), then press Start again.';
+    case 'NotFoundError': case 'DevicesNotFoundError':
+      return 'No camera or microphone was found. Plug one in, or upload a recorded video from the setup page instead.';
+    case 'NotReadableError': case 'TrackStartError':
+      return 'The camera or microphone is busy in another app (a video call, perhaps). Close it there, then press Start again.';
+    case 'OverconstrainedError':
+      return 'This camera can\'t give a usable picture. Try another camera, or upload a recorded video instead.';
+    case 'SecurityError': case 'NoMediaDevices':
+      return 'The camera only works on a secure page. Open Breath Map at http://localhost, not at a network address.';
+    default:
+      return (e as Error)?.message || 'Could not start the camera.';
+  }
+}
+
+export const LOST_CONNECTION = 'Lost the connection to the Breath Map server. Press Stop to keep what was recorded so far.';
+
 export async function startCapture(sessionId: string, onMsg: (m: LiveServerMsg) => void, onLevel: (rms: number, t: number) => void): Promise<CaptureHandle> {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
-    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-  });
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error(captureErrorMessage({ name: 'NoMediaDevices' }));
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+  } catch (e) {
+    throw new Error(captureErrorMessage(e));
+  }
+  const release = () => stream.getTracks().forEach((t) => t.stop());
 
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
   const ws = new WebSocket(`${proto}://${location.host}/ws/live/${sessionId}`);
   ws.binaryType = 'arraybuffer';
   ws.onmessage = (e) => { if (typeof e.data === 'string') onMsg(JSON.parse(e.data)); };
-  await new Promise<void>((res, rej) => { ws.onopen = () => res(); ws.onerror = () => rej(new Error('Could not reach the Breath Map server')); });
+  try {
+    await new Promise<void>((res, rej) => {
+      const timer = setTimeout(() => rej(new Error('The Breath Map server did not answer. Is `npm run dev` still running?')), 8000);
+      ws.onopen = () => { clearTimeout(timer); res(); };
+      ws.onerror = () => { clearTimeout(timer); rej(new Error('Could not reach the Breath Map server. Is `npm run dev` still running?')); };
+    });
+  } catch (e) {
+    release(); // don't leave the camera light on
+    try { ws.close(); } catch { /* already closed */ }
+    throw e;
+  }
+  let stopping = false;
+  ws.onclose = () => { if (!stopping) onMsg({ type: 'status', state: 'error', message: LOST_CONNECTION }); };
+  for (const t of stream.getTracks()) {
+    t.onended = () => { if (!stopping) onMsg({ type: 'status', state: 'error', message: `The ${t.kind === 'video' ? 'camera' : 'microphone'} stopped (unplugged, or turned off in the browser). Press Stop to keep what was recorded so far.` }); };
+  }
 
   const startedAtMs = Date.now();
   const t0 = performance.now();
@@ -83,6 +126,7 @@ export async function startCapture(sessionId: string, onMsg: (m: LiveServerMsg) 
   } catch { recorder = null; }
 
   const stop = async () => {
+    stopping = true;
     clearInterval(frameTimer); clearInterval(levelTimer); clearInterval(flushTimer);
     if (batch.length && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'rms', points: batch }));
     const audio = await new Promise<Blob | null>((res) => {
@@ -101,7 +145,7 @@ export async function startCapture(sessionId: string, onMsg: (m: LiveServerMsg) 
       ws.send(JSON.stringify({ type: 'stop' }));
     });
     ws.close();
-    stream.getTracks().forEach((t) => t.stop());
+    release();
     await ac.close();
     return audio;
   };
