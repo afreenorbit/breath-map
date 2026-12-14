@@ -115,15 +115,21 @@ Screenshots live in `docs/screenshots/` and are taken with Playwright:
 
 ```bash
 npm run build && npm start                 # terminal 1
-npx playwright install chromium            # once
-npm run screenshots                        # terminal 2: home, how it works, impact, setup, report, trainer, progress, sessions, privacy, live, mobile report
+npx playwright install chromium            # once (or set CHROME_PATH to an installed Chrome)
+npm run screenshots                        # terminal 2: home, how it works, impact, setup, report, trainer, progress, sessions, privacy, agent runs, live, mobile report
 ```
+
+The sample report is coached by the real Groq agent when `GROQ_API_KEY` is set. These were taken on Windows with Smart App
+Control on, which blocks the Presage DLLs, so the live page shows that error instead of breathing traces.
 
 | | |
 | --- | --- |
 | ![Home](docs/screenshots/home.png) | ![Report](docs/screenshots/report.png) |
 | ![Live](docs/screenshots/live.png) | ![Breath trainer](docs/screenshots/breath-trainer.png) |
 | ![How it works](docs/screenshots/how-it-works.png) | ![Progress](docs/screenshots/progress.png) |
+| ![Sing setup](docs/screenshots/sing-setup.png) | ![Impact](docs/screenshots/impact.png) |
+| ![Agent runs](docs/screenshots/agent-runs.png) | ![Privacy](docs/screenshots/privacy.png) |
+| ![Sessions](docs/screenshots/sessions.png) | ![Report on a phone](docs/screenshots/report-mobile.png) |
 
 ## How it works (short version)
 
