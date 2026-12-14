@@ -1,7 +1,6 @@
 /**
  * The one-line message at the top of the breath report: what went well first,
- * then one thing to try. Filled in with AI coding tools, which the LaunchHacks
- * organizers confirmed is allowed (see README → AI tools used).
+ * then one thing to try. Tests: test/yourCode.test.ts.
  */
 import type { Analysis } from '../../../shared/types';
 

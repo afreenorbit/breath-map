@@ -1,8 +1,6 @@
 /**
  * Breath support score and warm-up choice.
  *
- * These were left as stubs for LaunchHacks V's own-code rule; the organizers confirmed
- * that AI coding tools may be used, so they are now filled in (see README → AI tools used).
  * Tests: test/yourCode.test.ts.
  */
 import type { Analysis, Phrase, Inhale } from '../../shared/types.js';

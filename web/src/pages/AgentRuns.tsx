@@ -34,7 +34,7 @@ export function AgentRunsView({ data }: { data: AgentRunsData }) {
       </header>
 
       {rows.length === 0 ? (
-        <div className="card"><p className="muted">No agent runs yet. Add a Groq key and analyse a take (or run <code>npm run check</code>), and each coaching run shows up here.</p></div>
+        <div className="card"><p className="muted">No agent runs yet. Each coaching run appears here once a take is analysed with a Groq key set (or after <code>npm run check</code>).</p></div>
       ) : (
         <>
           <div className="stats">

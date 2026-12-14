@@ -75,7 +75,7 @@ export function Setup() {
           </div>
         )}
         {health?.presageHint && f?.presage && health.presageSdk !== 'loaded' && <div className="notice">Presage could not start on this computer. {health.presageHint}</div>}
-        {health && !f?.presage && <div className="notice">No Presage key yet, so this take can only find your phrases from the microphone. Add PRESAGE_API_KEY to .env for breathing.</div>}
+        {health && !f?.presage && <div className="notice">No Presage key is set, so this take finds phrases from the microphone only. Breathing needs PRESAGE_API_KEY in .env.</div>}
         {err && <div className="notice">{err}</div>}
         <button className="btn btn-primary" disabled={!agree || !lyrics.trim() || busy} onClick={start}>Continue to the camera</button>
         <label className={`btn btn-ghost file-btn${!agree || !lyrics.trim() || busy ? ' disabled' : ''}`}>

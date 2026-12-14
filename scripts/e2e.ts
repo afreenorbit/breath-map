@@ -1,13 +1,13 @@
 /**
- * One-command end-to-end check with YOUR keys:   npm run check
+ * One-command end-to-end check with real keys:   npm run check
  *
  * Runs the real pipeline step by step and prints PASS / FAIL / SKIP with the error
  * for each step. Key values are never printed (they are masked even inside error
- * messages). The same text is saved to e2e-report.txt so you can paste it back.
+ * messages). The same text is saved to e2e-report.txt.
  *
- * Options:  --video <file>  --vocal <file>   use your own clip (a 20-60 s video of you singing works)
+ * Options:  --video <file>  --vocal <file>   use a given clip (any 20-60 s video of someone singing)
  *           --fetch                           download one Rochester (URSing) song first if none is present
- *           --skip-presage                    don't spend Presage credits
+ *           --skip-presage                    skip Presage, so no credits are used
  */
 import * as Sentry from '@sentry/node';
 import { spawn, spawnSync } from 'node:child_process';
