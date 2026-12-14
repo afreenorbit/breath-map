@@ -8,9 +8,10 @@ DOI 10.5281/zenodo.6404999, licensed CC BY 4.0. Credit it wherever you show its 
 It reads the zip's table of contents with HTTP range requests, then downloads only
 the entries you ask for.
 
-  python3 scripts/ursing/fetch.py --list                 # list songs and files
-  python3 scripts/ursing/fetch.py --song 01              # fetch the files of songs whose path contains "01"
-  python3 scripts/ursing/fetch.py --song 01 --max-mb 400 # skip any single file bigger than 400 MB
+  npm run ursing:list                          # list songs and files
+  npm run ursing:fetch -- --song 01              # fetch the files of songs whose path contains "01"
+  npm run ursing:fetch -- --song 01 --max-mb 400 # skip any single file bigger than 400 MB
+  (or call it directly: python3 / python / py -3 scripts/ursing/fetch.py ...)
 
 Files land in scripts/ursing/clips/.  Standard library only.
 """

@@ -15,6 +15,7 @@ import { existsSync, readdirSync, statSync, writeFileSync, mkdtempSync, readFile
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { fileURLToPath } from 'node:url';
 import Groq from 'groq-sdk';
 import { config } from '../server/config.js';
 import { loadSdk } from '../server/presage/sdk.js';
@@ -25,6 +26,7 @@ import { makeSampleSession } from '../server/demo/sample.js';
 import { analyze } from '../server/analysis/analyze.js';
 import { runCoachAgent } from '../server/coach/agent.js';
 import { transcribeWords } from '../server/transcribe.js';
+import { findPython, PYTHON_MISSING } from './lib/python.js';
 
 const reportPath = process.env.E2E_REPORT ?? 'e2e-report.txt';
 const { values: opt } = parseArgs({ options: { video: { type: 'string' }, vocal: { type: 'string' }, fetch: { type: 'boolean', default: false }, 'skip-presage': { type: 'boolean', default: false } } });
@@ -46,7 +48,7 @@ async function step(name: string, fn: () => Promise<[R, string]>) {
 
 function findClip() {
   if (opt.video) return { video: opt.video, vocal: opt.vocal };
-  const dir = new URL('./ursing/clips/', import.meta.url).pathname;
+  const dir = fileURLToPath(new URL('./ursing/clips/', import.meta.url));
   if (!existsSync(dir)) return { video: undefined, vocal: opt.vocal };
   const all: string[] = [];
   const walk = (d: string) => { for (const f of readdirSync(d)) { const p = path.join(d, f); statSync(p).isDirectory() ? walk(p) : all.push(p); } };
@@ -76,8 +78,12 @@ async function main() {
   });
 
   if (opt.fetch && !findClip().video) {
-    say('Fetching one Rochester (URSing) song… (one-off, can take a few minutes)');
-    spawnSync('python3', [new URL('./ursing/fetch.py', import.meta.url).pathname, '--first', '--max-mb', '400'], { stdio: 'inherit' });
+    const py = findPython();
+    if (!py) record('Download a Rochester (URSing) song', 'WARN', PYTHON_MISSING);
+    else {
+      say(`Fetching one Rochester (URSing) song with ${py.label}… (one-off, can take a few minutes)`);
+      spawnSync(py.cmd, [...py.args, fileURLToPath(new URL('./ursing/fetch.py', import.meta.url)), '--first', '--max-mb', '400'], { stdio: 'inherit' });
+    }
   }
   const clip = findClip();
   let traces: { chest: { t: number; v: number }[]; belly: { t: number; v: number }[]; epoch: boolean } | null = null;
