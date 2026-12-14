@@ -112,8 +112,11 @@ export function How() {
         <h2 style={{ marginTop: 8 }}>How we test the breath finder</h2>
         <p className="muted">The University of Rochester's URSing dataset (CC BY 4.0) has videos of singers with separate vocal tracks.
           <code> npm run ursing:check</code> runs Presage on a URSing video, finds the silent gaps in the vocal track, and reports what
-          share of detected breaths start in a real gap (precision) and what share of gaps got a breath (recall). The unit tests also
-          check the analysis on a simulated take with known answers.</p>
+          share of detected breaths start in a real gap (precision) and what share of gaps got a breath (recall). Over five singers (305 s), the
+          camera alone put a breath in 53% of silent gaps. Timing each camera rise with the silent windows the microphone heard
+          raises that to 80%, with 86% of breaths in a gap; with deliberately wrong windows it scores 60%, so the gain comes from
+          the timing. <code>npm run quality</code> scores this on every push, and the unit tests also check the
+          analysis on a simulated take with known answers.</p>
       </section>
     </div>
   );

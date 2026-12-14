@@ -39,17 +39,42 @@ A singer from the [URSing dataset](https://doi.org/10.5281/zenodo.6404999), meas
 | Recorded video, first 60 s | 10 | 72% | 2 | 68 | Claude Opus 5.5 · 3 rounds · 7.6 s · $0.04 |
 | Same singer through the live page, 30 s | 8 | 72% | 1 | 72 | Claude Opus 5.5 · 2 rounds · 7.4 s · $0.03 |
 
-| Breaths vs. the singer's isolated vocal track (60 s) | |
-| --- | --- |
-| Breaths that started while the voice was silent | 7 of 10 (70%) |
-| Silent gaps with a breath in them | 3 of 9 (33%) |
+Breaths checked against each singer's isolated vocal track: five URSing singers, the first 60 s of each (305 s in all,
+Presage 3.5.0). A singer can only breathe in while silent, so a good reading puts its breaths in the silent gaps.
+`npm run quality` scores this on `test/fixtures/ursing-*.json`:
 
-Presage finds real breaths but misses short catch breaths, which barely move the chest.
+| Singer | Gaps with a breath, camera alone | Breaths in a gap, camera alone | Gaps with a breath, camera + mic | Breaths in a gap, camera + mic | Control (wrong windows) |
+| --- | --- | --- | --- | --- | --- |
+| ACGN | 3/9 (33%) | 7/10 (70%) | **7/9 (78%)** | **11/12 (92%)** | 41% |
+| ANHE | 12/19 (63%) | 12/19 (63%) | **16/19 (84%)** | **17/20 (85%)** | 65% |
+| HUAA | 8/17 (47%) | 12/21 (57%) | **13/17 (77%)** | **18/22 (82%)** | 61% |
+| SUPE | 13/19 (68%) | 18/21 (86%) | **15/19 (79%)** | **21/23 (91%)** | 70% |
+| WDXH | 6/15 (40%) | 9/16 (56%) | **12/15 (80%)** | **15/18 (83%)** | 50% |
+| **All five** | **53%** | **67%** | **80%** | **86%** | 60% |
+
+The control times the camera with the wrong silent windows (shifted 2–4 s). On songs with a gap every 2–3 s a shifted
+window often still lands near a real one, so the control is not zero, but the real windows beat it on every singer.
+A sixth clip (CARO) was left out: it is filmed in landscape with the chest out of frame, and Presage found no breathing.
+
+Presage sees the chest and belly rise, but a rise is slow and often starts while the voice is still going, and short
+catch breaths barely move the chest. The microphone knows exactly when the singer was silent, so each camera rise is
+placed in the silent window it passes through, a rise that crosses two windows counts as two breaths, and an empty
+window gets a catch breath only if the camera shows a small rise inside it. A window with no camera movement stays
+empty: the microphone never adds a breath on its own, so about one gap in five stays empty.
 
 | Coach agent run | Rounds | Tool calls | Tokens | Time | Cost | Outcome |
 | --- | --- | --- | --- | --- | --- | --- |
 | Groq `gpt-oss-120b` (sample song) | 12 | 12 (0 failed) | 33,284 | 90.9 s | $0.013 | finished on the last round |
 | Claude Opus 5.5, low effort (URSing song) | 2–3 | 6 (0 failed) | 4,574–7,495 | 7.4–7.6 s | $0.03–0.04 | finished on its own |
+
+## Sentry: more than traces
+
+| | What happens |
+| --- | --- |
+| Coach feedback | 👍 / 👎 (and an optional note) under the coach's advice is saved with the take and sent to Sentry as **user feedback on the trace of the run that wrote it**, so a bad answer leads straight to its model and tool calls. |
+| Agent budgets | Each coach run reports cost, latency and tokens as **metrics**. A run over `AGENT_BUDGET_USD` (default $0.05) or `AGENT_BUDGET_MS` (15 s) raises a **warning issue** with the run attached, so Sentry's issue alerts fire. |
+| Camera pipeline | Live takes record Presage frames sent and failed, browser stalls, readiness codes (no face, chest not visible, too dark…) and reading coverage as span attributes and metrics, so bad lighting or a weak camera shows up across users. |
+| Accuracy in CI | `.github/workflows/quality.yml` runs the tests and `npm run quality` on every push. With a `SENTRY_DSN` secret, each run is a trace with accuracy metrics for that commit, and falling below the floors (under 75% of gaps, under 80% precision, or less than 10 points over the control) opens a Sentry **error issue**, like a crash would. |
 
 ## Pages
 
@@ -93,6 +118,8 @@ Videos are converted to MJPEG AVI with ffmpeg first, because the OpenCV in Presa
 npm run check -- --fetch   # every real step: Presage, Groq, the coach agent, Sentry, the app (PASS / FAIL per step, keys masked)
 npm test                   # 82 tests
 npm run ursing:check -- --dir scripts/ursing/clips/<song> --save-session   # Presage vs. a singer's vocal track
+npm run ursing:fixture     # songs with saved Presage traces -> test/fixtures (traces + vocal loudness, no audio)
+npm run quality            # accuracy table over every fixture: camera, camera + mic, control; reports to Sentry
 npm run screenshots        # with the app running; FAKE_VIDEO / FAKE_AUDIO use a video as the webcam
 ```
 
