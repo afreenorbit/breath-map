@@ -11,7 +11,7 @@ export interface ToolCall { id: string; name: string; args: string }
 export interface ToolResult { id: string; content: string; isError: boolean }
 
 export interface CoachLlm {
-  provider: 'groq' | 'anthropic';
+  provider: 'groq' | 'anthropic' | 'adaption';
   model: string;
   /** One model turn. `last` is the final allowed round, where the model should call finish. */
   ask(last: boolean): Promise<{ calls: ToolCall[]; inputTokens: number; outputTokens: number }>;
@@ -27,6 +27,7 @@ export interface CoachLlm {
 export function coachLlm(system: string, firstMessage: string): CoachLlm | undefined {
   if (config.coachProvider === 'claude') return claudeLlm(system, firstMessage);
   if (config.coachProvider === 'groq') return groqLlm(system, firstMessage);
+  if (config.coachProvider === 'adaption') return adaptionLlm(system, firstMessage);
   return undefined;
 }
 
@@ -133,4 +134,55 @@ function claudeLlm(system: string, firstMessage: string): CoachLlm {
     fallback() { return undefined; },
     rejectedFinish() { return undefined; },
   };
+}
+
+interface ChatMsg { role: string; content: string | null; tool_calls?: { id: string; type: 'function'; function: { name: string; arguments: string } }[]; tool_call_id?: string }
+
+/** Adaption's OpenAI-compatible chat completions (POST /chat/completions) with function tools. */
+function adaptionLlm(system: string, firstMessage: string): CoachLlm {
+  const messages: ChatMsg[] = [
+    { role: 'system', content: system },
+    { role: 'user', content: firstMessage },
+  ];
+  const llm: CoachLlm = {
+    provider: 'adaption',
+    model: config.adaptionModel,
+    async ask(last) {
+      const res = await fetch(`${config.adaptionBaseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${config.adaptionApiKey}`, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          model: llm.model,
+          messages,
+          tools: last ? FINISH_ONLY : TOOL_DEFS,
+          tool_choice: last ? { type: 'function', function: { name: 'finish' } } : 'auto',
+          temperature: 0.4,
+          max_completion_tokens: 1200,
+        }),
+      });
+      if (!res.ok) {
+        const err = new Error(`Adaption ${res.status}: ${(await res.text()).slice(0, 300)}`) as Error & { status: number };
+        err.status = res.status;
+        throw err;
+      }
+      const body = await res.json() as {
+        choices?: { message?: ChatMsg }[];
+        usage?: { prompt_tokens?: number; completion_tokens?: number };
+      };
+      const msg = body.choices?.[0]?.message;
+      if (msg) messages.push({ role: 'assistant', content: msg.content ?? '', ...(msg.tool_calls?.length ? { tool_calls: msg.tool_calls } : {}) });
+      return {
+        calls: (msg?.tool_calls ?? []).map((c) => ({ id: c.id, name: c.function.name, args: c.function.arguments })),
+        inputTokens: body.usage?.prompt_tokens ?? 0,
+        outputTokens: body.usage?.completion_tokens ?? 0,
+      };
+    },
+    toolResults(results) {
+      for (const r of results) messages.push({ role: 'tool', tool_call_id: r.id, content: r.content });
+    },
+    note(text) { messages.push({ role: 'user', content: text }); },
+    fallback() { return undefined; },
+    rejectedFinish() { return undefined; },
+  };
+  return llm;
 }

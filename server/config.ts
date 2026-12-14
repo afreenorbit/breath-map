@@ -18,7 +18,11 @@ export const config = {
   /** Claude for the coach agent (COACH_PROVIDER=claude). Whisper and "ask the coach" stay on Groq. */
   claudeApiKey: process.env.CLAUDE_API_KEY?.trim() || process.env.ANTHROPIC_API_KEY?.trim() || '',
   claudeModel: process.env.CLAUDE_MODEL?.trim() || 'claude-opus-5-5',
-  /** groq or claude. Default: Groq when its key is set, otherwise Claude. */
+  /** Adaption's hosted models for the coach agent (COACH_PROVIDER=adaption), OpenAI-compatible chat completions. */
+  adaptionApiKey: process.env.ADAPTION_KEY?.trim() || process.env.ADAPTION_API_KEY?.trim() || '',
+  adaptionModel: process.env.ADAPTION_MODEL?.trim() || 'deepseek-v4-flash',
+  adaptionBaseUrl: process.env.ADAPTION_BASE_URL?.trim() || 'https://api.prod.adaptionlabs.ai/api/v1',
+  /** groq, claude or adaption. Default: Groq when its key is set, then Claude, then Adaption. */
   coachProvider: coachProvider(),
   whisperModel: process.env.GROQ_WHISPER_MODEL?.trim() || 'whisper-large-v3-turbo',
   transcribeAudio: bool(process.env.TRANSCRIBE_AUDIO, true),
@@ -44,11 +48,13 @@ export function traceTemplate(v: string | undefined): string {
 export const traceUrl = (traceId: string | undefined) =>
   traceId && config.sentryTraceUrl && /^[0-9a-f]{32}$/i.test(traceId) ? config.sentryTraceUrl.replace('{trace}', traceId) : undefined;
 
-function coachProvider(): 'groq' | 'claude' | '' {
+function coachProvider(): 'groq' | 'claude' | 'adaption' | '' {
   const want = process.env.COACH_PROVIDER?.trim().toLowerCase();
   const groq = Boolean(process.env.GROQ_API_KEY?.trim());
   const claude = Boolean(process.env.CLAUDE_API_KEY?.trim() || process.env.ANTHROPIC_API_KEY?.trim());
   if (want === 'claude') return claude ? 'claude' : '';
+  const adaption = Boolean(process.env.ADAPTION_KEY?.trim() || process.env.ADAPTION_API_KEY?.trim());
   if (want === 'groq') return groq ? 'groq' : '';
-  return groq ? 'groq' : claude ? 'claude' : '';
+  if (want === 'adaption') return adaption ? 'adaption' : '';
+  return groq ? 'groq' : claude ? 'claude' : adaption ? 'adaption' : '';
 }

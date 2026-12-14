@@ -9,6 +9,9 @@ const KNOWN: Record<string, { in: number; out: number }> = {
   'claude-opus-5-5': { in: 4, out: 20 },
   'claude-sonnet-5-5': { in: 2, out: 10 },
   'claude-haiku-5-5': { in: 0.1, out: 0.5 },
+  // Adaption hosted models: credits per million tokens (docs, Models page, read 15 Dec 2026).
+  'deepseek-v4-flash': { in: 0.045, out: 0.14 },
+  'glm-5.3-flash': { in: 0.15, out: 0.5 },
 };
 
 export function priceFor(model: string, env: NodeJS.ProcessEnv = process.env): { in: number; out: number } | null {
