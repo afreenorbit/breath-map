@@ -5,6 +5,7 @@
  *   npx playwright install chromium   (once)
  *   node scripts/screenshots.mjs [baseUrl]
  * Set PLAYWRIGHT_MODULE to a path if playwright isn't installed in this project.
+ * Set REPORT_ID to a saved session (e.g. from ursing:check --save-session) to show its report instead of the sample.
  */
 const mod = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const { chromium } = mod.default ?? mod;
@@ -18,14 +19,17 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, dev
 page.on('pageerror', (e) => console.error('page error:', e.message));
 page.on('console', (m) => m.type() === 'error' && console.error('console:', m.text()));
 
-const demo = await (await fetch(`${base}/api/demo?coach=agent`, { method: 'POST' })).json();
-console.log('sample coached by', demo.coach?.by, demo.coach?.run?.outcome ?? '');
+const reportId = process.env.REPORT_ID;
+const demo = reportId ? undefined : await (await fetch(`${base}/api/demo?coach=agent`, { method: 'POST' })).json();
+if (demo) console.log('sample coached by', demo.coach?.by, demo.coach?.run?.outcome ?? '');
+const reportHash = `#/report/${reportId ?? demo.id}`;
+const lyrics = demo?.lyrics ?? 'Amazing grace, how sweet the sound\nThat saved a wretch like me\nI once was lost, but now am found\nWas blind, but now I see';
 const shots = [
   ['home', '#/', true],
   ['how-it-works', '#/how', true],
   ['impact', '#/impact', true],
   ['sing-setup', '#/setup', false],
-  ['report', `#/report/${demo.id}`, true],
+  ['report', reportHash, true],
   ['breath-trainer', '#/practice', false],
   ['progress', '#/progress', false],
   ['sessions', '#/sessions', false],
@@ -39,7 +43,7 @@ for (const [name, hash, full] of shots) {
   console.log('saved', name);
 }
 // Live page with the browser's fake camera.
-const s = await (await fetch(`${base}/api/sessions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: 'Amazing Grace', lyrics: demo.lyrics }) })).json();
+const s = await (await fetch(`${base}/api/sessions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: 'Amazing Grace', lyrics }) })).json();
 await page.goto(`${base}/#/live/${s.id}`);
 await page.waitForTimeout(500);
 await page.getByRole('button', { name: /Start recording/ }).click();
@@ -50,7 +54,7 @@ await page.getByRole('button', { name: /Stop/ }).click();
 await page.waitForTimeout(3000);
 // Phone size report.
 await page.setViewportSize({ width: 390, height: 844 });
-await page.goto(`${base}/#/report/${demo.id}`);
+await page.goto(`${base}/${reportHash}`);
 await page.waitForTimeout(900);
 await page.screenshot({ path: `${out}report-mobile.png`, fullPage: false });
 console.log('saved report-mobile');
