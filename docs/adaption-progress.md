@@ -173,3 +173,14 @@ Command: `npm run adaption -- compare --model rules --model adaption:deepseek-v4
   3. `npm run adaption -- compare --model rules --model adaption:deepseek-v4.1-flash-1017 --model "qwen3.5:4b@http://localhost:11434/v1" --model "breath-coach@http://localhost:11434/v1"`
      The bar to beat: untrained Qwen3.5-4B **0.913** (and its 47% on fixing run-out lines).
   4. Screenshot `#/training` with the final table (`node scripts/adaption/shoot.mjs coach-training`), update README.
+
+### Demo video (2026-12-15 13:15)
+
+- `video/` (Remotion, kept out of git) has a new 15 s scene, `src/Coach.tsx`, after the drills shot: "The best coach runs on
+  a laptop", local Qwen3.5-4B 0.913 vs rule coach 0.851 vs hosted agent 0.821, with voiceover `public/vo/15.mp3`
+  naming Adaption. The video is now about 95 s.
+- **Render not finished** (laptop closed at 13:15). From `video/`:
+  `npx remotion render src/index.ts BreathMap out/breath-map-promo.mp4`, then
+  `npx remotion render src/index.ts BreathMap out/breath-map-promo-nobgm.mp4 --props=props-nobgm.json` (about 9 min each).
+- `.env` on the training laptop now sets `COACH_PROVIDER=adaption`, `ADAPTION_TRAINED_URL=http://localhost:11434/v1`,
+  `ADAPTION_TRAINED_MODEL=qwen3.5:4b`: the app coaches with the local 4B model (first reply after a cold start ~70 s).
