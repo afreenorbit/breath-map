@@ -12,7 +12,7 @@ the ids it created and what comes next. Working files live in `data/adaption/` o
 | 1 | `npm run adaption -- feedback` | done (2026-12-15) | 0 👍 / 0 👎 plans (no singer votes recorded yet) |
 | 2 | `npm run adaption -- distill --takes 300 --concurrency 1` | stopped on purpose at 86 plans (2026-12-15) | 86 plans kept, mean score 0.96, ~0.7 credits |
 | 3 | `npm run adaption -- invent --rows 750 --max-credits 150` | done (2026-12-15) | 1,500 rows (750 English + 150 each hi, es, fr, pt, ja); | dataset `5995c4a0-9bcf-4a57-9136-6f624a1707e4`, estimate 150 credits |
-| 4 | `npm run adaption -- train --yes --train-model Qwen/Qwen3.5-4B --plan-weight 3` | **training** (started 2026-12-15 11:47 IST) | run `5173e7cc-8d96-47f3-a442-3e32de92cfcf`, dataset `1a060dd1-7ba1-4fdc-bd85-2a03117dfe0b`, 1,758 rows |
+| 4 | `npm run adaption -- train --yes --train-model Qwen/Qwen3.5-4B --plan-weight 3` | **done** (11:47 to 12:55 IST) | run `5173e7cc-8d96-47f3-a442-3e32de92cfcf`, dataset `1a060dd1-7ba1-4fdc-bd85-2a03117dfe0b`, 1,758 rows |
 | 5 | `npm run adaption -- compare` | "before" done (2026-12-15 12:46); trained coach pending | rules 0.851, hosted DeepSeek 0.821, untrained Qwen3.5-4B 0.913 |
 
 **Next command:** `npm run adaption -- distill --takes 300 --concurrency 2` (rerun until it reports 0 takes left; it skips takes already kept)
@@ -118,6 +118,8 @@ Taken 2026-12-15 12:50 IST on the training laptop.
   stored as `original_prompt` / `original_completion` (and `enhanced_*`); `original_*` works. Nothing was charged.
 - AutoScientist run **`5173e7cc-8d96-47f3-a442-3e32de92cfcf`** started 11:47 IST: up to 3 iterations, target win
   rate 0.7. Its id is in `state.json` as `runId`; `npm run adaption -- train --resume` picks it up from any session.
+- **Run succeeded** 12:55 IST: 3 of 3 iterations, best win rate **0.2081** over the base model (iteration 3 did not beat
+  iteration 2, so the checkpoint is iteration 2's). Checkpoint downloading to `data/adaption/coach-checkpoint.tgz`.
 - Iteration 2 of 3 finished by 12:34 IST: best win rate **0.2081** (up from 0.0694).
 - Iteration 1 of 3 finished by 12:12 IST: best win rate over the base model **0.0694** (target 0.7).
 
