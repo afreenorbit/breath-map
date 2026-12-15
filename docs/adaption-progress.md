@@ -10,9 +10,9 @@ the ids it created and what comes next. Working files live in `data/adaption/` o
 | --- | --- | --- | --- |
 | 0 | `npm run check -- --fetch` | done (2026-12-15) | 1,499.99 Adaption credits available; 17 trainable models listed |
 | 1 | `npm run adaption -- feedback` | done (2026-12-15) | 0 👍 / 0 👎 plans (no singer votes recorded yet) |
-| 2 | `npm run adaption -- distill --takes 300 --concurrency 1` | running (started 2026-12-15) | log in `data/adaption/distill.log` |
-| 3 | `npm run adaption -- invent --rows 750 --max-credits 150` | running (started 2026-12-15) | dataset `5995c4a0-9bcf-4a57-9136-6f624a1707e4`, estimate 150 credits |
-| 4 | `npm run adaption -- train --yes --train-model Qwen/Qwen3.5-4B --plan-weight 3` | approved 2026-12-15, starts when invent is done | |
+| 2 | `npm run adaption -- distill --takes 300 --concurrency 1` | stopped on purpose at 86 plans (2026-12-15) | 86 plans kept, mean score 0.96, ~0.7 credits |
+| 3 | `npm run adaption -- invent --rows 750 --max-credits 150` | done (2026-12-15) | 1,500 rows (750 English + 150 each hi, es, fr, pt, ja); | dataset `5995c4a0-9bcf-4a57-9136-6f624a1707e4`, estimate 150 credits |
+| 4 | `npm run adaption -- train --yes --train-model Qwen/Qwen3.5-4B --plan-weight 3` | **training** (started 2026-12-15 11:47 IST) | run `5173e7cc-8d96-47f3-a442-3e32de92cfcf`, dataset `1a060dd1-7ba1-4fdc-bd85-2a03117dfe0b`, 1,758 rows |
 | 5 | `npm run adaption -- compare` | pending | |
 
 **Next command:** `npm run adaption -- distill --takes 300 --concurrency 2` (rerun until it reports 0 takes left; it skips takes already kept)
@@ -86,3 +86,15 @@ Taken 2026-12-15 11:39 IST on the training laptop.
 - Distill stops when invent is done instead of running all 300 takes, so the run fits the day: about 100 to 150 plans.
   Invent alone covers the 1,000-row minimum; the plans teach the exact output format, so each counts 3 times
   (`--plan-weight 3`), making them roughly a quarter of the training rows.
+
+### Step 4: train (2026-12-15)
+
+- Rows: 1,758 = 86 agent plans ×3 (258) + 1,500 invented Q&A. Uploaded raw as dataset
+  `1a060dd1-7ba1-4fdc-bd85-2a03117dfe0b`.
+- Adaption's recommended settings for Qwen/Qwen3.5-4B (free): LoRA r 16, alpha 32, all linear layers, 1 epoch,
+  learning rate 5e-5, cosine schedule, warmup 3%, batch size max, no training on inputs.
+- Balance before training: **1,349.24** credits.
+- First start was refused (400) because AutoScientist looks up columns by Adaption's stored names. Uploaded rows are
+  stored as `original_prompt` / `original_completion` (and `enhanced_*`); `original_*` works. Nothing was charged.
+- AutoScientist run **`5173e7cc-8d96-47f3-a442-3e32de92cfcf`** started 11:47 IST: up to 3 iterations, target win
+  rate 0.7. Its id is in `state.json` as `runId`; `npm run adaption -- train --resume` picks it up from any session.
