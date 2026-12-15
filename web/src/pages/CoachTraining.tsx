@@ -22,7 +22,7 @@ const short = (id?: string) => (id ? id.slice(0, 8) : '–');
 /** Breath Map's own coach, trained with Adaption: where its rows came from and how it scores. Rendered in tests. */
 export function CoachTrainingView({ data }: { data: TrainingStatus }) {
   const { rows, quality: q, state: st } = data;
-  const total = rows.singerUp * 3 + rows.teacher + rows.invented;
+  const total = rows.training || rows.singerUp * 3 + rows.teacher + rows.invented;
   const langs = Object.entries(data.inventedLanguages).sort((a, b) => b[1] - a[1]);
   const best = q ? Math.max(...q.results.map((r) => r.mean)) : 0;
   return (

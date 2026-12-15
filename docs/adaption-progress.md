@@ -10,9 +10,9 @@ the ids it created and what comes next. Working files live in `data/adaption/` o
 | --- | --- | --- | --- |
 | 0 | `npm run check -- --fetch` | done (2026-12-15) | 1,499.99 Adaption credits available; 17 trainable models listed |
 | 1 | `npm run adaption -- feedback` | done (2026-12-15) | 0 👍 / 0 👎 plans (no singer votes recorded yet) |
-| 2 | `npm run adaption -- distill --takes 300 --concurrency 2` | running (started 2026-12-15) | log in `data/adaption/distill.log` |
+| 2 | `npm run adaption -- distill --takes 300 --concurrency 1` | running (started 2026-12-15) | log in `data/adaption/distill.log` |
 | 3 | `npm run adaption -- invent --rows 750 --max-credits 150` | running (started 2026-12-15) | dataset `5995c4a0-9bcf-4a57-9136-6f624a1707e4`, estimate 150 credits |
-| 4 | `npm run adaption -- train --yes` | pending, needs approval of credits | |
+| 4 | `npm run adaption -- train --yes --train-model Qwen/Qwen3.5-4B --plan-weight 3` | approved 2026-12-15, starts when invent is done | |
 | 5 | `npm run adaption -- compare` | pending | |
 
 **Next command:** `npm run adaption -- distill --takes 300 --concurrency 2` (rerun until it reports 0 takes left; it skips takes already kept)
@@ -79,3 +79,10 @@ Taken 2026-12-15 11:08 IST on the training laptop.
 - Balance after invent started: **1,349.94** (the 150 credits are taken up front).
 - `--rows 750`: estimate **150 credits** (balance 1,499.97). Started dataset `5995c4a0-9bcf-4a57-9136-6f624a1707e4`; its id
   is in `data/adaption/state.json` as `inventId`, so rerunning the same command resumes watching it instead of paying again.
+
+### Decisions (2026-12-15)
+
+- Training model: **Qwen/Qwen3.5-4B** (the default Llama 3.2 3B is not offered). Approved to start as soon as invent is done.
+- Distill stops when invent is done instead of running all 300 takes, so the run fits the day: about 100 to 150 plans.
+  Invent alone covers the 1,000-row minimum; the plans teach the exact output format, so each counts 3 times
+  (`--plan-weight 3`), making them roughly a quarter of the training rows.

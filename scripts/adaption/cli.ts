@@ -46,6 +46,7 @@ const { positionals, values: opt } = parseArgs({
     'train-model': { type: 'string', default: 'meta-llama/Llama-3.2-3B-Instruct' },
     'max-iterations': { type: 'string', default: '3' },
     augment: { type: 'string', default: '0' },
+    'plan-weight': { type: 'string', default: '1' },
     'min-rows': { type: 'string', default: '1000' },
     resume: { type: 'boolean', default: false },
     seeds: { type: 'string', default: '6' },
@@ -183,8 +184,10 @@ function parseInvented(jsonl: string): Row[] {
 function trainingSet() {
   const fb = readRows('feedback.jsonl'), teach = readRows('distilled.jsonl'), inv = readRows('invented.jsonl');
   // A singer's 👍 is the strongest signal we have, so each one counts three times.
-  const rows = [...fb, ...fb, ...fb, ...teach, ...inv];
-  return { rows, counts: { singerUp: fb.length, teacher: teach.length, invented: inv.length, total: rows.length } };
+  // --plan-weight repeats the agent's plans too, so a few hundred of them are not drowned out by invented Q&A.
+  const w = Math.max(1, Math.round(num('plan-weight')));
+  const rows = [...fb, ...fb, ...fb, ...Array.from({ length: w }, () => teach).flat(), ...inv];
+  return { rows, counts: { singerUp: fb.length, teacher: teach.length, planWeight: w, invented: inv.length, total: rows.length } };
 }
 
 async function train() {
@@ -197,7 +200,7 @@ async function train() {
   }
   const { rows, counts } = trainingSet();
   const augment = num('augment');
-  say(`Training rows: ${counts.total} (singer 👍 ×3: ${counts.singerUp * 3}, teacher plans: ${counts.teacher}, invented Q&A: ${counts.invented})${augment ? ` + ${augment} AutoScientist augmentation rows` : ''}.`);
+  say(`Training rows: ${counts.total} (singer 👍 ×3: ${counts.singerUp * 3}, teacher plans: ${counts.teacher}${counts.planWeight > 1 ? ` ×${counts.planWeight}` : ''}, invented Q&A: ${counts.invented})${augment ? ` + ${augment} AutoScientist augmentation rows` : ''}.`);
   if (counts.total + augment < num('min-rows')) {
     throw new Error(`AutoScientist needs at least ${num('min-rows')} rows for small models (docs: Supported models). Run distill/invent for more, or add --augment ${num('min-rows') - counts.total}.`);
   }
