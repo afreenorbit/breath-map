@@ -84,10 +84,12 @@ Sentry, so a worse coach shows up as an issue. Every step that spends credits sh
 above a cap. Details: [docs/adaption.md](docs/adaption.md); the run itself is logged in
 [docs/adaption-progress.md](docs/adaption-progress.md).
 
-![Coach training: 1,758 training rows, the before/after table, the AutoScientist run on Qwen3.5-4B, invented Q&A in six languages, and a plan the coach agent wrote](docs/screenshots/coach-training.png)
+![Coach training: 1,758 training rows, the before table, the finished AutoScientist run on Qwen3.5-4B, invented Q&A in six languages, and a plan the coach agent wrote](docs/screenshots/coach-training.png)
 
-Baseline on 12 held-out takes, before the trained coach: the rule coach scores **0.851** and the hosted DeepSeek V4.1
-Flash agent **0.881** (it wins 67% of takes: more specific advice, but it seldom fixes the lines a singer ran out on).
+Run of 15 Dec 2026: 86 agent plans (mean score 0.96) and 1,500 invented Q&A rows in six languages trained
+Qwen3.5-4B for 3 AutoScientist iterations (best win rate 0.21 over the base model) for about 151 credits, 150 of them
+inventing data. Before training, on 12 held-out takes, the untrained Qwen3.5-4B scores **0.913**, the rule coach
+**0.851** and hosted DeepSeek V4.1 Flash **0.821**. The full log is in [docs/adaption-progress.md](docs/adaption-progress.md).
 
 ```bash
 npm run adaption -- feedback && npm run adaption -- distill --takes 300

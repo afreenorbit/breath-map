@@ -21,6 +21,11 @@ the ids it created and what comes next. Working files live in `data/adaption/` o
 
 The Coach training page (`#/training` in the app) reads `data/adaption/` and shows the run as it stands.
 
+**Training finished** (12:58 IST): run `5173e7cc` done with best win rate 0.2081, the 161 MB checkpoint downloaded, and the
+before table (untrained Qwen3.5-4B 0.913, rules 0.851, hosted DeepSeek 0.821). The README uses this shot.
+
+![Coach training page after training](screenshots/coach-training.png)
+
 **AutoScientist training, iteration 2 of 3** (2026-12-15 12:34 IST): best win rate over the base model up to 0.2081.
 
 ![Coach training page during AutoScientist iteration 2](screenshots/coach-training-iteration-2.png)
@@ -30,10 +35,6 @@ Qwen3.5-4B with a best win rate of 0.0694 over the base model so far, the baseli
 hosted DeepSeek 0.881), and invented Q&A in six languages.
 
 ![Coach training page during AutoScientist iteration 1](screenshots/coach-training-iteration-1.png)
-
-**Data collected, training just started** (11:50 IST), as shown in the README:
-
-![Coach training page when training started](screenshots/coach-training.png)
 
 ## If the laptop was switched off mid-run
 
