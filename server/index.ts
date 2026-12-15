@@ -20,6 +20,7 @@ import { FRAME_HEADER_BYTES, type Health, type LiveClientMsg, type LiveServerMsg
 import { exportHtml, exportFileName } from './export.js';
 import { recordLiveTake, sendCoachFeedback } from './observe.js';
 import { adviceFor } from '../shared/readiness.js';
+import { trainingStatus } from './adaption/status.js';
 
 const app = express();
 app.use(express.json({ limit: '5mb' }));
@@ -42,6 +43,8 @@ app.get('/api/agent-runs', async (_req, res) => {
   const rows = await listAgentRuns();
   res.json({ summary: summarizeRuns(rows), rows: rows.map((r) => ({ ...r, traceUrl: traceUrl(r.traceId) })) });
 });
+
+app.get('/api/adaption', (_req, res) => res.json(trainingStatus()));
 
 app.post('/api/sessions', async (req, res) => {
   const { title, lyrics } = req.body ?? {};

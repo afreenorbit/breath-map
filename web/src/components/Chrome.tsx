@@ -23,7 +23,7 @@ export function Footer() {
   return (
     <footer className="footer">
       <span>Breath Map is a singing practice tool, not a medical device. Breathing readings are estimates from video.</span>
-      <span className="footer-links"><a href="#/privacy">Consent and data</a> · <a href="#/how">How it works</a> · <a href="#/agent">Agent runs</a> · Breathing by Presage SmartSpectra · Coach on Groq · Traces in Sentry</span>
+      <span className="footer-links"><a href="#/privacy">Consent and data</a> · <a href="#/how">How it works</a> · <a href="#/agent">Agent runs</a> · <a href="#/training">Coach training</a> · Breathing by Presage SmartSpectra · Coach on Groq · Traces in Sentry</span>
     </footer>
   );
 }

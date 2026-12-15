@@ -132,7 +132,7 @@ Videos are converted to MJPEG AVI with ffmpeg first, because the OpenCV in Presa
 
 ```bash
 npm run check -- --fetch   # every real step: Presage, Groq, the coach agent, Adaption, Sentry, the app (PASS / FAIL per step, keys masked)
-npm test                   # 105 tests
+npm test                   # 108 tests
 npm run ursing:check -- --dir scripts/ursing/clips/<song> --save-session   # Presage vs. a singer's vocal track
 npm run ursing:fixture     # songs with saved Presage traces -> test/fixtures (traces + vocal loudness, no audio)
 npm run quality            # accuracy table over every fixture: camera, camera + mic, control; reports to Sentry

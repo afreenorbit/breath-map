@@ -55,7 +55,9 @@ const { positionals, values: opt } = parseArgs({
 const dir = fileURLToPath(new URL('adaption/', config.dataDir));
 const file = (name: string) => path.join(dir, name);
 const statePath = file('state.json');
-type State = { uploads?: Record<string, string>; inventId?: string; trainDatasetId?: string; trainHash?: string; runId?: string; runModel?: string };
+type State = { uploads?: Record<string, string>; inventId?: string; trainDatasetId?: string; trainHash?: string; runId?: string; runModel?: string;
+  /** Kept after a step finishes, so the Coach training page and the next session can see what ran. */
+  lastInvent?: { id: string; rows: number; estimatedCredits?: number; at: string }; lastRun?: { id: string; model?: string; bestWinRate?: number | null; iterations?: number; at: string } };
 const state = (): State => (existsSync(statePath) ? JSON.parse(readFileSync(statePath, 'utf8')) : {});
 const save = (s: State) => { mkdirSync(dir, { recursive: true }); writeFileSync(statePath, JSON.stringify(s, null, 2)); };
 const num = (k: keyof typeof opt) => Number(opt[k]);
@@ -158,7 +160,7 @@ async function invent() {
     const started = await a.invent({ ...req, idempotency_key: createHash('sha256').update(JSON.stringify(req)).digest('hex').slice(0, 32) });
     if (!started.id) throw new Error('Adaption did not return a dataset id.');
     id = started.id;
-    save({ ...state(), inventId: id });
+    save({ ...state(), inventId: id, lastInvent: { id, rows: req.rows, estimatedCredits: quote.estimated_credits, at: new Date().toISOString() } });
     say(`Started dataset ${id} (${started.status}).`);
   } else say(`Resuming dataset ${id}.`);
   const st = await a.waitDataset(id, { intervalMs: pollMs, onTick: (s) => { const p = (s as { status: string; progress?: { percent?: number | null } }); say(`  ${p.status}${p.progress?.percent != null ? ` ${p.progress.percent}%` : ''}`); } });
@@ -245,7 +247,7 @@ async function watchRun(a: AdaptionApi, id: string) {
   if (!run.download_available) { say('The checkpoint is not downloadable yet; run `npm run adaption -- train --resume` later.'); return; }
   const tgz = await a.downloadModel(id);
   writeFileSync(file('coach-checkpoint.tgz'), tgz);
-  save({ ...state(), runId: undefined });
+  save({ ...state(), runId: undefined, lastRun: { id, model: run.model ?? state().runModel, bestWinRate: run.best_win_rate, iterations: run.iterations_completed, at: new Date().toISOString() } });
   const credits = await a.invent({ rows: 1, dataset_prompt: INVENT_PROMPT, estimate: true }).catch(() => undefined);
   if (credits) say(`Credits available now: ${credits.available_credits}`);
   say(`Checkpoint (best iteration) → ${file('coach-checkpoint.tgz')}. See docs/adaption.md to serve it and set ADAPTION_TRAINED_URL.`);

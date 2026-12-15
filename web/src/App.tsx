@@ -13,6 +13,7 @@ import { Privacy } from './pages/Privacy';
 import { Drill } from './pages/Drill';
 import { AgentRuns } from './pages/AgentRuns';
 import { Compare } from './pages/Compare';
+import { CoachTraining } from './pages/CoachTraining';
 
 export function App({ initialHash }: { initialHash?: string }) {
   const { page, id, sub } = useRoute(initialHash);
@@ -27,6 +28,7 @@ export function App({ initialHash }: { initialHash?: string }) {
   else if (page === 'practice') body = <Practice />;
   else if (page === 'privacy') body = <Privacy />;
   else if (page === 'agent') body = <AgentRuns />;
+  else if (page === 'training') body = <CoachTraining />;
   else if (page === 'compare' && id) body = <Compare a={id} b={sub} />;
   else if (page === 'drill' && id) body = <Drill id={id} line={sub} />;
   else body = <Landing />;

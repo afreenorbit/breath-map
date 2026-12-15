@@ -23,7 +23,11 @@ export interface RunSummary {
 }
 export interface AgentRunsData { summary: RunSummary; rows: RunRow[] }
 
+export type { TrainingStatus } from '../../../shared/types';
+import type { TrainingStatus } from '../../../shared/types';
+
 export const api = {
+  adaption: () => fetch('/api/adaption').then((r) => j<TrainingStatus>(r)),
   agentRuns: () => fetch('/api/agent-runs').then((r) => j<AgentRunsData>(r)),
   health: () => fetch('/api/health').then((r) => j<Health>(r)),
   list: () => fetch('/api/sessions').then((r) => j<SessionSummary[]>(r)),

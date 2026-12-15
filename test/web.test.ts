@@ -34,6 +34,7 @@ const pages: [string, RegExp[]][] = [
   ['#/sessions', [/Loading sessions/]],
   ['#/report/abc', [/Loading your breath map/]],
   ['#/live/abc', [/./]],
+  ['#/training', [/Loading coach training/]],
 ];
 
 for (const [hash, expects] of pages) {
@@ -132,4 +133,22 @@ test('compare view: headline, stat deltas, one row per line with both air curves
   assert.match(html, /class="ca"/);
   assert.match(html, /class="cb"/);
   assert.match(html, /without running out/);
+});
+
+test('coach training page shows rows, runs and the before/after table', async () => {
+  const trainingPath = '../web/src/pages/CoachTraining.js';
+  const { CoachTrainingView } = await import(trainingPath);
+  const data = {
+    rows: { singerUp: 2, singerDown: 1, teacher: 280, invented: 1500, training: 1786 },
+    teacherScore: 0.91, inventedLanguages: { en: 750, hi: 150, ja: 150 },
+    examples: { teacher: { prompt: 'p', completion: '{"summary":"Line 3 runs out"}' }, invented: { prompt: 'Where do I breathe in a long line?', completion: 'Before the line starts.' } },
+    state: { trainDatasetId: 'ds-12345678', lastRun: { id: 'run-abcdefgh', model: 'Qwen/Qwen3.5-4B', bestWinRate: 0.7, iterations: 3, at: '2026-12-15T00:00:00Z' } },
+    checkpoint: { bytes: 52_000_000, at: '2026-12-15T00:00:00Z' },
+    quality: { at: '2026-12-15T00:00:00Z', takes: 12, winRate: 0.75, results: [
+      { coach: 'rules', mean: 0.85, checks: { valid: 1, safe: 1 } },
+      { coach: 'breath-coach', mean: 0.93, checks: { valid: 1, safe: 0.4 } },
+    ] },
+  };
+  const html = renderToString(h(CoachTrainingView, { data }));
+  for (const re of [/1,786/, /Before and after/, /breath-coach/, /0\.930/, /75%/, /Qwen\/Qwen3\.5-4B/, /Hindi/, /52\.0 MB/, /Where do I breathe/]) assert.match(html, re);
 });

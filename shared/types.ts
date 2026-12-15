@@ -213,3 +213,14 @@ export type LiveClientMsg =
 
 /** Binary frame header: u8 type(=1) | u32 width | u32 height | f64 timestampUs | RGBA bytes. Little-endian. */
 export const FRAME_HEADER_BYTES = 1 + 4 + 4 + 8;
+
+/** GET /api/adaption: what the Adaption training run has produced (Coach training page). */
+export interface TrainingStatus {
+  rows: { singerUp: number; singerDown: number; teacher: number; invented: number; training: number };
+  teacherScore: number | null;
+  inventedLanguages: Record<string, number>;
+  examples: { teacher?: { prompt: string; completion: string }; invented?: { prompt: string; completion: string } };
+  state: { inventId?: string; trainDatasetId?: string; runId?: string; runModel?: string; lastInvent?: Record<string, unknown>; lastRun?: Record<string, unknown> };
+  checkpoint: { bytes: number; at: string } | null;
+  quality: { at: string; takes: number; winRate: number | null; results: { coach: string; mean: number; checks: Record<string, number> }[] } | null;
+}
