@@ -3,6 +3,14 @@
 **See every breath you sing.** Sing to your laptop camera. Breath Map reads your chest and belly breathing from the video,
 finds where you ran out of air, and pencils breath marks onto your lyrics, like a voice teacher would.
 
+**Demo video:** [youtu.be/oX5RFsy_nxg](https://youtu.be/oX5RFsy_nxg) (97 s)
+
+[![Breath Map demo video](https://img.youtube.com/vi/oX5RFsy_nxg/maxresdefault.jpg)](https://youtu.be/oX5RFsy_nxg)
+
+**Built with Adaption:** the coach agent running on Adaption writes the best breathing plans on songs it has never seen
+(**0.941**, ahead of a local Qwen3.5-4B at 0.909 and the rule coach at 0.851), Adaption invented the singer Q&A behind
+**Ask a coach** in six languages, and AutoScientist fine-tuned a laptop-sized coach. [More below](#a-coach-of-its-own-trained-with-adaption).
+
 ![A live take: Presage reads the singer's breathing from the camera](docs/screenshots/live.png)
 
 > A singing practice tool, not a medical device. Breathing readings are estimates from video.
@@ -16,7 +24,7 @@ flowchart LR
     mic --> whisper["Whisper<br/>word timings"]
     presage --> breaths["Breath analysis<br/>inhales · catch breaths · air left"]
     phrases --> breaths
-    breaths --> coach{{"AI coach agent<br/>Groq or Claude · 6 tools"}}
+    breaths --> coach{{"AI coach agent<br/>Adaption, Groq or Claude · 6 tools"}}
     whisper --> coach
     coach --> report["📄 Report<br/>breath marks on the lyrics<br/>drills · practice plan"]
     coach -. every model and tool call .-> sentry[("Sentry<br/>agent traces")]
