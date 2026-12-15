@@ -17,6 +17,20 @@ the ids it created and what comes next. Working files live in `data/adaption/` o
 
 **Next command:** `npm run adaption -- distill --takes 300 --concurrency 2` (rerun until it reports 0 takes left; it skips takes already kept)
 
+## Screenshots
+
+The Coach training page (`#/training` in the app) reads `data/adaption/` and shows the run as it stands.
+
+**AutoScientist training, iteration 1 of 3** (2026-12-15 12:15 IST): 1,758 training rows, run `5173e7cc` on
+Qwen3.5-4B with a best win rate of 0.0694 over the base model so far, the baseline before/after table (rules 0.851,
+hosted DeepSeek 0.881), and invented Q&A in six languages.
+
+![Coach training page during AutoScientist iteration 1](screenshots/coach-training-iteration-1.png)
+
+**Data collected, training just started** (11:50 IST), as shown in the README:
+
+![Coach training page when training started](screenshots/coach-training.png)
+
 ## If the laptop was switched off mid-run
 
 Nothing is lost. On the training laptop, from the repo folder:

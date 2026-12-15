@@ -44,7 +44,15 @@ export function trainingStatus(): TrainingStatus {
     inventedLanguages,
     examples: { teacher: teacher[0] ? { prompt: clip(teacher[0].prompt), completion: teacher[0].completion } : undefined, invented: pick(invented.find((r) => lang(r.prompt) === 'en') ?? invented[0]) },
     state: { inventId: st.inventId, trainDatasetId: st.trainDatasetId, runId: st.runId, runModel: st.runModel, lastInvent: st.lastInvent, lastRun: st.lastRun },
+    training: lastTrainLine(),
     checkpoint: existsSync(ck) ? { bytes: statSync(ck).size, at: statSync(ck).mtime.toISOString() } : null,
     quality: json('quality.json'),
   };
+}
+
+/** "  running: 1/3 iterations, best win rate 0.0694" → its parts. */
+function lastTrainLine(): TrainingStatus['training'] {
+  const ls = lines('train.log').filter((l) => /\d+\/\d+ iterations/.test(l));
+  const m = ls.at(-1)?.match(/(\w+): (\d+)\/(\d+) iterations, best win rate ([\d.]+|–)/);
+  return m ? { status: m[1], iterations: Number(m[2]), maxIterations: Number(m[3]), bestWinRate: m[4] === '–' ? null : Number(m[4]) } : null;
 }

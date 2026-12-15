@@ -221,6 +221,8 @@ export interface TrainingStatus {
   inventedLanguages: Record<string, number>;
   examples: { teacher?: { prompt: string; completion: string }; invented?: { prompt: string; completion: string } };
   state: { inventId?: string; trainDatasetId?: string; runId?: string; runModel?: string; lastInvent?: Record<string, unknown>; lastRun?: Record<string, unknown> };
+  /** The last progress line of the AutoScientist run, from data/adaption/train.log. */
+  training: { status: string; iterations: number; maxIterations: number; bestWinRate: number | null } | null;
   checkpoint: { bytes: number; at: string } | null;
   quality: { at: string; takes: number; winRate: number | null; results: { coach: string; mean: number; checks: Record<string, number> }[] } | null;
 }

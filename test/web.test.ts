@@ -143,6 +143,7 @@ test('coach training page shows rows, runs and the before/after table', async ()
     teacherScore: 0.91, inventedLanguages: { en: 750, hi: 150, ja: 150 },
     examples: { teacher: { prompt: 'p', completion: '{"summary":"Line 3 runs out","focus":["Breathe at the comma"],"marks":[],"drills":[{"drill_id":"belly_book"}]}' }, invented: { prompt: 'Where do I breathe in a long line?', completion: 'Before the line starts.' } },
     state: { trainDatasetId: 'ds-12345678', lastRun: { id: 'run-abcdefgh', model: 'Qwen/Qwen3.5-4B', bestWinRate: 0.7, iterations: 3, at: '2026-12-15T00:00:00Z' } },
+    training: null,
     checkpoint: { bytes: 52_000_000, at: '2026-12-15T00:00:00Z' },
     quality: { at: '2026-12-15T00:00:00Z', takes: 12, winRate: 0.75, results: [
       { coach: 'rules', mean: 0.85, checks: { valid: 1, safe: 1 } },
