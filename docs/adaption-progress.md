@@ -13,7 +13,7 @@ the ids it created and what comes next. Working files live in `data/adaption/` o
 | 2 | `npm run adaption -- distill --takes 300 --concurrency 1` | stopped on purpose at 86 plans (2026-12-15) | 86 plans kept, mean score 0.96, ~0.7 credits |
 | 3 | `npm run adaption -- invent --rows 750 --max-credits 150` | done (2026-12-15) | 1,500 rows (750 English + 150 each hi, es, fr, pt, ja); | dataset `5995c4a0-9bcf-4a57-9136-6f624a1707e4`, estimate 150 credits |
 | 4 | `npm run adaption -- train --yes --train-model Qwen/Qwen3.5-4B --plan-weight 3` | **training** (started 2026-12-15 11:47 IST) | run `5173e7cc-8d96-47f3-a442-3e32de92cfcf`, dataset `1a060dd1-7ba1-4fdc-bd85-2a03117dfe0b`, 1,758 rows |
-| 5 | `npm run adaption -- compare` | baseline done (2026-12-15); trained coach pending | rules 0.851, hosted DeepSeek 0.881 |
+| 5 | `npm run adaption -- compare` | "before" done (2026-12-15 12:46); trained coach pending | rules 0.851, hosted DeepSeek 0.821, untrained Qwen3.5-4B 0.913 |
 
 **Next command:** `npm run adaption -- distill --takes 300 --concurrency 2` (rerun until it reports 0 takes left; it skips takes already kept)
 
@@ -142,3 +142,22 @@ model and used the whole 1,200-token budget thinking, returning no text; compare
   `npm run adaption -- compare`. If Adaption lists the trained model on its own `GET /models`, use that instead.
 - Ollama 0.40.22 installed 12:18 IST (`%LOCALAPPDATA%\\Programs\\Ollama\\ollama.exe`, server on port 11434). Base model
   `qwen3.5:4b` pulling (rerun `ollama pull qwen3.5:4b` to resume if interrupted).
+
+### Step 5: compare, the untrained base model (2026-12-15 12:46)
+
+The same 12 held-out takes, now with Qwen3.5-4B before any training, served by Ollama with reasoning off:
+
+| Coach | Score | valid | grounded | fixesRanOut | naturalPlaces | drillCount | specific | safe |
+|---|---|---|---|---|---|---|---|---|
+| rules | **0.851** | 1 | 1 | 1 | 1 | 0.958 | 0 | 1 |
+| adaption:deepseek-v4.1-flash-1017 | **0.821** | 0.917 | 0.917 | 0.167 | 0.917 | 0.917 | 0.917 | 1 |
+| qwen3.5:4b (untrained) | **0.913** | 1 | 1 | 0.472 | 0.917 | 1 | 1 | 1 |
+
+The untrained 4B model already follows the plan format well; its weak check is fixing the lines a singer ran out on
+(47%). That is the bar the trained coach has to clear: **0.913**, and above all a higher `fixesRanOut`. Hosted DeepSeek
+dropped from 0.881 to 0.821 because one of its 12 replies was not a plan.
+
+Command: `npm run adaption -- compare --model rules --model adaption:deepseek-v4.1-flash-1017 --model "qwen3.5:4b@http://localhost:11434/v1"`
+(add `--model "breath-coach@http://localhost:11434/v1"` once the checkpoint is served).
+
+![Coach training page with the before table: rules, hosted DeepSeek, untrained Qwen3.5-4B](screenshots/coach-training-before.png)
