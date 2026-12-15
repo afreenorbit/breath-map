@@ -11,6 +11,8 @@ const KNOWN: Record<string, { in: number; out: number }> = {
   'claude-haiku-5-5': { in: 0.1, out: 0.5 },
   // Adaption hosted models: credits per million tokens (docs, Models page, read 15 Dec 2026).
   'deepseek-v4-flash': { in: 0.045, out: 0.14 },
+  // Renamed on the platform; priced like v4-flash until the Models page says otherwise (checked against the balance).
+  'deepseek-v4.1-flash-1017': { in: 0.045, out: 0.14 },
   'glm-5.3-flash': { in: 0.15, out: 0.5 },
 };
 

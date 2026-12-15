@@ -20,7 +20,7 @@ export const config = {
   claudeModel: process.env.CLAUDE_MODEL?.trim() || 'claude-opus-5-5',
   /** Adaption's hosted models for the coach agent (COACH_PROVIDER=adaption), OpenAI-compatible chat completions. */
   adaptionApiKey: process.env.ADAPTION_KEY?.trim() || process.env.ADAPTION_API_KEY?.trim() || '',
-  adaptionModel: process.env.ADAPTION_MODEL?.trim() || 'deepseek-v4-flash',
+  adaptionModel: process.env.ADAPTION_MODEL?.trim() || 'deepseek-v4.1-flash-1017',
   adaptionBaseUrl: process.env.ADAPTION_BASE_URL?.trim() || 'https://api.prod.adaptionlabs.ai/api/v1',
   /**
    * The coach AutoScientist trained for us, served by any OpenAI-compatible server (Ollama, vLLM, llama.cpp).

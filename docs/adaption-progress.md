@@ -10,12 +10,12 @@ the ids it created and what comes next. Working files live in `data/adaption/` o
 | --- | --- | --- | --- |
 | 0 | `npm run check -- --fetch` | done (2026-12-15) | 1,499.99 Adaption credits available; 17 trainable models listed |
 | 1 | `npm run adaption -- feedback` | done (2026-12-15) | 0 👍 / 0 👎 plans (no singer votes recorded yet) |
-| 2 | `npm run adaption -- distill --takes 300` | next | |
+| 2 | `npm run adaption -- distill --takes 300 --concurrency 2` | running (started 2026-12-15) | log in `data/adaption/distill.log` |
 | 3 | `npm run adaption -- invent --rows 1000 --max-credits 150` | pending | |
 | 4 | `npm run adaption -- train --yes` | pending, needs approval of credits | |
 | 5 | `npm run adaption -- compare` | pending | |
 
-**Next command:** `npm run adaption -- distill --takes 300`
+**Next command:** `npm run adaption -- distill --takes 300 --concurrency 2` (rerun until it reports 0 takes left; it skips takes already kept)
 
 ## Notes
 
@@ -34,3 +34,13 @@ the ids it created and what comes next. Working files live in `data/adaption/` o
 ### Step 1: feedback (2026-12-15)
 
 - No saved session has a 👍 or 👎 yet, so `feedback.jsonl` is empty. Training rows will come from distill and invent.
+
+### Step 2: distill (2026-12-15)
+
+- The hosted model `deepseek-v4-flash` is gone from Adaption's `GET /models` (404 `model_not_found`). The current
+  DeepSeek Flash is `deepseek-v4.1-flash-1017`, now the default `ADAPTION_MODEL`. Other hosted models: gemma-4-26b-a4b-it,
+  gemma-4-31b-it, glm-5.3-flash, glm-5.2, qwen3.5-397b, qwen3.8-27b, two SEA-LION models.
+- Four takes in parallel hit Adaption's rate limit (429), so the full run uses `--concurrency 2`. Takes that fail are
+  not saved and are tried again on the next rerun.
+- Trial of 4 takes: 1 plan kept, ~30 s. The balance fell by 0.0258 credits while the price-table estimate said 0.0053,
+  so real spend is a few times the `--max-credits` estimate. At that rate 300 takes cost roughly 10 to 25 credits.

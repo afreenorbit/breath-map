@@ -21,7 +21,7 @@ test('coach agent runs its tool loop on Adaption', async () => {
     const calls = fake.seen.filter((s) => s.url === '/api/v1/chat/completions');
     assert.ok(calls.length >= 3, 'several agent rounds');
     const first = JSON.parse(calls[0].body);
-    assert.equal(first.model, 'deepseek-v4-flash');
+    assert.equal(first.model, 'deepseek-v4.1-flash-1017');
     assert.ok(first.tools.length > 1);
   } finally {
     await fake.close();

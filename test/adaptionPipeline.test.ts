@@ -210,7 +210,7 @@ test('distill: the hosted coach agent coaches simulated takes into rows', async 
     assert.match(rows[0].prompt, /Reply with one JSON object/);
     assert.match(rows[0].prompt, /Problem spots:/);
     const firstChat = JSON.parse(fake.seen.find((s) => s.url === '/api/v1/chat/completions')!.body);
-    assert.equal(firstChat.model, 'deepseek-v4-flash');
+    assert.equal(firstChat.model, 'deepseek-v4.1-flash-1017');
     assert.ok(firstChat.tools.length > 1, 'the teacher is the tool-using agent');
   } finally { await fake.close(); }
 });

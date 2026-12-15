@@ -118,7 +118,7 @@ npm run dev              # http://localhost:5173
 | `PRESAGE_API_KEY` | Breathing from the camera | Phrases from the microphone only |
 | `GROQ_API_KEY` | Coach agent, follow-up chat, Whisper word timings | Rule-based coach |
 | `CLAUDE_API_KEY` + `COACH_PROVIDER=claude` | Claude as the coach agent (`CLAUDE_MODEL`, default `claude-opus-5-5`) | Groq coach |
-| `ADAPTION_KEY` + `COACH_PROVIDER=adaption` | [Adaption](https://adaptionlabs.ai/) hosted models as the coach agent, same tool loop (`ADAPTION_MODEL`, default `deepseek-v4-flash`) | Groq coach |
+| `ADAPTION_KEY` + `COACH_PROVIDER=adaption` | [Adaption](https://adaptionlabs.ai/) hosted models as the coach agent, same tool loop (`ADAPTION_MODEL`, default `deepseek-v4.1-flash-1017`) | Groq coach |
 | `ADAPTION_TRAINED_URL` + `COACH_PROVIDER=adaption` | Breath Map's own coach, trained with Adaption AutoScientist ([docs/adaption.md](docs/adaption.md)) | Hosted coach |
 | `SENTRY_DSN` | Traces of every coaching run | No tracing |
 
