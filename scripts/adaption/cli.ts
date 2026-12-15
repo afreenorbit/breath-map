@@ -287,7 +287,8 @@ function heldOutTakes(seeds: number) {
 
 async function scoreCoach(c: Coach, a: ReturnType<typeof analyze>): Promise<PlanScore> {
   if (!c.target) return scorePlan(JSON.stringify(planFromReport(ruleCoach(a))), a);
-  try { return scorePlan((await chatOnce(c.target, planPrompt(a))).text, a); }
+  // Reasoning models (DeepSeek V4.1 Flash) spend over 1,000 tokens thinking before the plan, so give every coach room.
+  try { return scorePlan((await chatOnce(c.target, planPrompt(a), { maxTokens: 4000 })).text, a); }
   catch (err) { return scorePlan(`error: ${err instanceof Error ? err.message : err}`, a); }
 }
 

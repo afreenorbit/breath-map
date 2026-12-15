@@ -13,7 +13,7 @@ the ids it created and what comes next. Working files live in `data/adaption/` o
 | 2 | `npm run adaption -- distill --takes 300 --concurrency 1` | stopped on purpose at 86 plans (2026-12-15) | 86 plans kept, mean score 0.96, ~0.7 credits |
 | 3 | `npm run adaption -- invent --rows 750 --max-credits 150` | done (2026-12-15) | 1,500 rows (750 English + 150 each hi, es, fr, pt, ja); | dataset `5995c4a0-9bcf-4a57-9136-6f624a1707e4`, estimate 150 credits |
 | 4 | `npm run adaption -- train --yes --train-model Qwen/Qwen3.5-4B --plan-weight 3` | **training** (started 2026-12-15 11:47 IST) | run `5173e7cc-8d96-47f3-a442-3e32de92cfcf`, dataset `1a060dd1-7ba1-4fdc-bd85-2a03117dfe0b`, 1,758 rows |
-| 5 | `npm run adaption -- compare` | pending | |
+| 5 | `npm run adaption -- compare` | baseline done (2026-12-15); trained coach pending | rules 0.851, hosted DeepSeek 0.881 |
 
 **Next command:** `npm run adaption -- distill --takes 300 --concurrency 2` (rerun until it reports 0 takes left; it skips takes already kept)
 
@@ -98,3 +98,16 @@ Taken 2026-12-15 11:49 IST on the training laptop.
   stored as `original_prompt` / `original_completion` (and `enhanced_*`); `original_*` works. Nothing was charged.
 - AutoScientist run **`5173e7cc-8d96-47f3-a442-3e32de92cfcf`** started 11:47 IST: up to 3 iterations, target win
   rate 0.7. Its id is in `state.json` as `runId`; `npm run adaption -- train --resume` picks it up from any session.
+
+### Step 5: compare, baseline (2026-12-15)
+
+12 held-out takes (Danny Boy, Swing Low, Sweet Chariot), before the trained coach exists:
+
+| Coach | Score | valid | grounded | fixesRanOut | naturalPlaces | drillCount | specific | safe |
+|---|---|---|---|---|---|---|---|---|
+| rules | **0.851** | 1 | 1 | 1 | 1 | 0.958 | 0 | 1 |
+| adaption:deepseek-v4.1-flash-1017 | **0.881** | 1 | 1 | 0.167 | 1 | 1 | 1 | 1 |
+
+Hosted DeepSeek beats the rules on 67% of takes: it is specific where the rules are generic, but it rarely adds an
+earlier breath on the lines the singer ran out on. The first try scored it 0.202 because the model is a reasoning
+model and used the whole 1,200-token budget thinking, returning no text; compare now allows 4,000 tokens.

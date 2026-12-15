@@ -84,7 +84,10 @@ Sentry, so a worse coach shows up as an issue. Every step that spends credits sh
 above a cap. Details: [docs/adaption.md](docs/adaption.md); the run itself is logged in
 [docs/adaption-progress.md](docs/adaption-progress.md).
 
-![Coach training: 1,758 training rows, the AutoScientist run on Qwen3.5-4B, invented Q&A in six languages, and a plan the coach agent wrote](docs/screenshots/coach-training.png)
+![Coach training: 1,758 training rows, the before/after table, the AutoScientist run on Qwen3.5-4B, invented Q&A in six languages, and a plan the coach agent wrote](docs/screenshots/coach-training.png)
+
+Baseline on 12 held-out takes, before the trained coach: the rule coach scores **0.851** and the hosted DeepSeek V4.1
+Flash agent **0.881** (it wins 67% of takes: more specific advice, but it seldom fixes the lines a singer ran out on).
 
 ```bash
 npm run adaption -- feedback && npm run adaption -- distill --takes 300
