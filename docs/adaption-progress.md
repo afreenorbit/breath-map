@@ -45,11 +45,12 @@ the ids it created and what comes next. Working files live in `data/adaption/` o
 - Trial of 4 takes: 1 plan kept, ~30 s. The balance fell by 0.0258 credits while the price-table estimate said 0.0053,
   so real spend is a few times the `--max-credits` estimate. At that rate 300 takes cost roughly 10 to 25 credits.
 - First full run at `--concurrency 2` still hit 429 on most takes (140 failures, nothing kept), so it was stopped. Chat
-  calls to Adaption now wait and retry on 429/502/503 (Retry-After, else 2 s, 4 s, 8 s…). The rerun uses `--concurrency 1`.
+  calls to Adaption now wait and retry on 429/502/503 (Retry-After, else 2 s, 4 s, 8 s…). The rerun uses `--concurrency 1`: about 2 takes a minute, and the first 6 plans all scored 0.86 to 1.0 and were kept.
 
 ### Step 3: invent (2026-12-15)
 
 - `--rows 1000` with translation was estimated at **200 credits**, over the 150 cap, so it stopped without spending.
   Translation into 5 languages at 20% roughly doubles the rows, so 750 rows give about 1,500.
+- Balance after invent started: **1,349.94** (the 150 credits are taken up front).
 - `--rows 750`: estimate **150 credits** (balance 1,499.97). Started dataset `5995c4a0-9bcf-4a57-9136-6f624a1707e4`; its id
   is in `data/adaption/state.json` as `inventId`, so rerunning the same command resumes watching it instead of paying again.
