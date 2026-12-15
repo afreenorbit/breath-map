@@ -29,6 +29,20 @@ Nothing is lost. On the training laptop, from the repo folder:
 3. Training runs on Adaption's servers, not the laptop: `npm run adaption -- train --resume` picks up `runId` from `state.json`.
 4. `bash scripts/adaption/snapshot.sh` restarts the 10-minute snapshot below (commits and pushes this file).
 
+## Latest snapshot
+
+Taken 2026-12-15 11:07 IST on the training laptop.
+
+| | |
+| --- | --- |
+| Agent plans kept (distilled.jsonl) | 10 of 300 takes |
+| Invented rows (invented.jsonl) | 0 |
+| Singer 👍 rows (feedback.jsonl) | 0
+0 |
+| Open Adaption ids (state.json) | inventId 5995c4a0-9bcf-4a57-9136-6f624a1707e4 |
+| Last distill line | – |
+| Last invent line |   running |
+
 ## Notes
 
 ### Step 0: check (2026-12-15)
