@@ -6,6 +6,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import Groq from 'groq-sdk';
 import { config } from '../config.js';
 import { TOOL_DEFS } from './tools.js';
+import { fetchWithBackoff } from '../adaption/chat.js';
 
 export interface ToolCall { id: string; name: string; args: string }
 export interface ToolResult { id: string; content: string; isError: boolean }
@@ -148,7 +149,7 @@ function adaptionLlm(system: string, firstMessage: string): CoachLlm {
     provider: 'adaption',
     model: config.adaptionModel,
     async ask(last) {
-      const res = await fetch(`${config.adaptionBaseUrl}/chat/completions`, {
+      const res = await fetchWithBackoff(`${config.adaptionBaseUrl}/chat/completions`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${config.adaptionApiKey}`, 'content-type': 'application/json' },
         body: JSON.stringify({
