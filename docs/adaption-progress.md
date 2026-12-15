@@ -98,6 +98,7 @@ Taken 2026-12-15 12:09 IST on the training laptop.
   stored as `original_prompt` / `original_completion` (and `enhanced_*`); `original_*` works. Nothing was charged.
 - AutoScientist run **`5173e7cc-8d96-47f3-a442-3e32de92cfcf`** started 11:47 IST: up to 3 iterations, target win
   rate 0.7. Its id is in `state.json` as `runId`; `npm run adaption -- train --resume` picks it up from any session.
+- Iteration 1 of 3 finished by 12:12 IST: best win rate over the base model **0.0694** (target 0.7).
 
 ### Step 5: compare, baseline (2026-12-15)
 
