@@ -3,7 +3,8 @@
  * (POST {base}/chat/completions, docs: api/resources/chat/subresources/completions/methods/create),
  * or a local server running the AutoScientist-trained coach (Ollama, vLLM, llama.cpp).
  */
-export interface ChatTarget { url: string; model: string; key?: string }
+/** noThink: ask the server to skip the model's reasoning (Ollama: reasoning_effort "none"). Trained coaches answer directly. */
+export interface ChatTarget { url: string; model: string; key?: string; noThink?: boolean }
 
 export async function chatOnce(t: ChatTarget, prompt: string, opts: { maxTokens?: number; temperature?: number; json?: boolean } = {}) {
   const res = await fetchWithBackoff(`${t.url.replace(/\/+$/, '')}/chat/completions`, {
@@ -15,6 +16,7 @@ export async function chatOnce(t: ChatTarget, prompt: string, opts: { maxTokens?
       temperature: opts.temperature ?? 0.3,
       max_tokens: opts.maxTokens ?? 1200,
       ...(opts.json === false ? {} : { response_format: { type: 'json_object' } }),
+      ...(t.noThink ? { reasoning_effort: 'none' } : {}),
     }),
   });
   if (!res.ok) {

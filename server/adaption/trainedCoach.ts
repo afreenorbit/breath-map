@@ -13,7 +13,7 @@ import { chatOnce } from './chat.js';
 import { parsePlan, planPrompt, reportFromPlan } from './plan.js';
 
 export async function runTrainedCoach(sessionId: string, a: Analysis): Promise<CoachReport> {
-  const target = { url: config.adaptionTrainedUrl, model: config.adaptionTrainedModel, key: config.adaptionTrainedKey || undefined };
+  const target = { url: config.adaptionTrainedUrl, model: config.adaptionTrainedModel, key: config.adaptionTrainedKey || undefined, noThink: true };
   return Sentry.startSpan(
     {
       name: 'invoke_agent breath_coach_trained',

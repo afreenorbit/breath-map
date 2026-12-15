@@ -273,7 +273,7 @@ function parseCoach(spec: string): Coach {
   const at = spec.lastIndexOf('@');
   if (at > 0) {
     const url = spec.slice(at + 1);
-    return { label: spec.slice(0, at), target: { url, model: spec.slice(0, at), key: url === config.adaptionTrainedUrl ? config.adaptionTrainedKey || undefined : undefined } };
+    return { label: spec.slice(0, at), target: { url, model: spec.slice(0, at), key: url === config.adaptionTrainedUrl ? config.adaptionTrainedKey || undefined : undefined, noThink: true } };
   }
   throw new Error(`Unknown coach "${spec}". Use rules, adaption:<model> or <model>@<url>.`);
 }
