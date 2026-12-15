@@ -165,3 +165,22 @@ Command: `npm run adaption -- compare --model rules --model adaption:deepseek-v4
 (add `--model "breath-coach@http://localhost:11434/v1"` once the checkpoint is served).
 
 ![Coach training page with the before table: rules, hosted DeepSeek, untrained Qwen3.5-4B](screenshots/coach-training-before.png)
+
+### Checkpoint downloaded, serving blocked (2026-12-15 12:57)
+
+- Checkpoint: `data/adaption/coach-checkpoint.tgz`, 161 MB. Despite the name it is a **zstd** tarball; Windows' own
+  `C:\\Windows\\System32\\tar.exe -xf` unpacks it (to `data/adaption/checkpoint/`). Contents: `adapter_config.json`,
+  `adapter_model.safetensors` (LoRA, base `togethercomputer/Qwen3.5-4B`, vision tower excluded), tokenizer files,
+  `chat_template.jinja`, `trainer_state.json`.
+- Training cost **0.087 credits** (balance 1,349.24 → 1,349.15). Whole run so far: about 151 credits, 150 of them invent.
+- **Blocker:** Ollama 0.40.22 refuses `ADAPTER` lines: "LoRA adapters are no longer supported". The adapter has to be
+  merged into the base weights first, then imported into Ollama (or served by any OpenAI-compatible server).
+- **Next session, in order:**
+  1. Merge: needs Python with `torch`, `transformers`, `peft` (ask before installing; several GB). Load
+     `Qwen/Qwen3.5-4B`, apply `data/adaption/checkpoint` with `PeftModel.from_pretrained(...).merge_and_unload()`, save
+     to `data/adaption/merged/` in safetensors with the tokenizer.
+  2. `ollama create breath-coach -f Modelfile` with `FROM <path to data/adaption/merged>` (Ollama imports safetensors
+     models directly), or quantize with `--quantize q4_K_M` for CPU speed.
+  3. `npm run adaption -- compare --model rules --model adaption:deepseek-v4.1-flash-1017 --model "qwen3.5:4b@http://localhost:11434/v1" --model "breath-coach@http://localhost:11434/v1"`
+     The bar to beat: untrained Qwen3.5-4B **0.913** (and its 47% on fixing run-out lines).
+  4. Screenshot `#/training` with the final table (`node scripts/adaption/shoot.mjs coach-training`), update README.
