@@ -135,3 +135,5 @@ model and used the whole 1,200-token budget thinking, returning no text; compare
   in Ollama, create `breath-coach` from a Modelfile (`FROM <base>` + `ADAPTER ./checkpoint`), then set in `.env`
   `ADAPTION_TRAINED_URL=http://localhost:11434/v1` and `ADAPTION_TRAINED_MODEL=breath-coach`, and run
   `npm run adaption -- compare`. If Adaption lists the trained model on its own `GET /models`, use that instead.
+- Ollama 0.40.22 installed 12:18 IST (`%LOCALAPPDATA%\\Programs\\Ollama\\ollama.exe`, server on port 11434). Base model
+  `qwen3.5:4b` pulling (rerun `ollama pull qwen3.5:4b` to resume if interrupted).
