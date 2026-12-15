@@ -179,7 +179,7 @@ Command: `npm run adaption -- compare --model rules --model adaption:deepseek-v4
 - `video/` (Remotion, kept out of git) has a new 15 s scene, `src/Coach.tsx`, after the drills shot: "The best coach runs on
   a laptop", local Qwen3.5-4B 0.913 vs rule coach 0.851 vs hosted agent 0.821, with voiceover `public/vo/15.mp3`
   naming Adaption. The video is now about 95 s.
-- **Render not finished** (laptop closed at 13:15). From `video/`:
+- **Rendered** 2026-12-15 19:16: `video/out/breath-map-promo.mp4` and `breath-map-promo-nobgm.mp4` (95 s each). To re-render, from `video/`:
   `npx remotion render src/index.ts BreathMap out/breath-map-promo.mp4`, then
   `npx remotion render src/index.ts BreathMap out/breath-map-promo-nobgm.mp4 --props=props-nobgm.json` (about 9 min each).
 - `.env` on the training laptop now sets `COACH_PROVIDER=adaption`, `ADAPTION_TRAINED_URL=http://localhost:11434/v1`,
