@@ -39,7 +39,7 @@ export function trainingStatus(): TrainingStatus {
     rows: { singerUp: lines('feedback.jsonl').length, singerDown: lines('feedback-down.jsonl').length, teacher: teacher.length, invented: invented.length, training: lines('training.jsonl').length },
     teacherScore: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 1000) / 1000 : null,
     inventedLanguages,
-    examples: { teacher: pick(teacher[0]), invented: pick(invented.find((r) => lang(r.prompt) === 'en') ?? invented[0]) },
+    examples: { teacher: teacher[0] ? { prompt: clip(teacher[0].prompt), completion: teacher[0].completion } : undefined, invented: pick(invented.find((r) => lang(r.prompt) === 'en') ?? invented[0]) },
     state: { inventId: st.inventId, trainDatasetId: st.trainDatasetId, runId: st.runId, runModel: st.runModel, lastInvent: st.lastInvent, lastRun: st.lastRun },
     checkpoint: existsSync(ck) ? { bytes: statSync(ck).size, at: statSync(ck).mtime.toISOString() } : null,
     quality: json('quality.json'),

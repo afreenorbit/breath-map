@@ -81,7 +81,10 @@ empty: the microphone never adds a breath on its own, so about one gap in five s
 Singers' 👍 plans, plans from the hosted agent on simulated takes, and Q&A that Adaption invents and translates become
 one dataset; Adaption's AutoScientist trains a small coach on it; and a before/after score on held-out songs goes to
 Sentry, so a worse coach shows up as an issue. Every step that spends credits shows a free estimate first and stops
-above a cap. Details: [docs/adaption.md](docs/adaption.md).
+above a cap. Details: [docs/adaption.md](docs/adaption.md); the run itself is logged in
+[docs/adaption-progress.md](docs/adaption-progress.md).
+
+![Coach training: training rows, Adaption runs and a plan the coach agent wrote, mid-run](docs/screenshots/coach-training-progress.png)
 
 ```bash
 npm run adaption -- feedback && npm run adaption -- distill --takes 300

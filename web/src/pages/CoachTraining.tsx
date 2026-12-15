@@ -88,13 +88,29 @@ export function CoachTrainingView({ data }: { data: TrainingStatus }) {
       <div className="grid-2" style={{ alignItems: 'start', marginTop: 24 }}>
         {data.examples.teacher && (
           <div className="card"><div className="eyebrow">A row from the coach agent</div>
-            <pre className="example">{data.examples.teacher.completion}</pre></div>
+            <PlanExample text={data.examples.teacher.completion} /></div>
         )}
         {data.examples.invented && (
           <div className="card"><div className="eyebrow">A row Adaption invented</div>
             <p><b>{data.examples.invented.prompt}</b></p><p className="muted">{data.examples.invented.completion}</p></div>
         )}
       </div>
+    </div>
+  );
+}
+
+interface Plan { summary?: string; focus?: string[]; marks?: { line: number; after_word: number; kind: string; note?: string }[]; drills?: { drill_id: string; why?: string }[] }
+
+/** One training completion as the singer would read it; raw text when it is not a plan. */
+function PlanExample({ text }: { text: string }) {
+  let p: Plan | null = null;
+  try { p = JSON.parse(text) as Plan; } catch { /* not JSON */ }
+  if (!p?.summary) return <pre className="example">{text}</pre>;
+  return (
+    <div className="plan-example">
+      <p>{p.summary}</p>
+      {p.focus?.length ? <ul>{p.focus.map((f, i) => <li key={i}>{f}</li>)}</ul> : null}
+      <p className="faint">{p.marks?.length ?? 0} breath marks · drills: {p.drills?.map((d) => d.drill_id.replace(/_/g, ' ')).join(', ') || '–'}</p>
     </div>
   );
 }

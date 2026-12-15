@@ -141,7 +141,7 @@ test('coach training page shows rows, runs and the before/after table', async ()
   const data = {
     rows: { singerUp: 2, singerDown: 1, teacher: 280, invented: 1500, training: 1786 },
     teacherScore: 0.91, inventedLanguages: { en: 750, hi: 150, ja: 150 },
-    examples: { teacher: { prompt: 'p', completion: '{"summary":"Line 3 runs out"}' }, invented: { prompt: 'Where do I breathe in a long line?', completion: 'Before the line starts.' } },
+    examples: { teacher: { prompt: 'p', completion: '{"summary":"Line 3 runs out","focus":["Breathe at the comma"],"marks":[],"drills":[{"drill_id":"belly_book"}]}' }, invented: { prompt: 'Where do I breathe in a long line?', completion: 'Before the line starts.' } },
     state: { trainDatasetId: 'ds-12345678', lastRun: { id: 'run-abcdefgh', model: 'Qwen/Qwen3.5-4B', bestWinRate: 0.7, iterations: 3, at: '2026-12-15T00:00:00Z' } },
     checkpoint: { bytes: 52_000_000, at: '2026-12-15T00:00:00Z' },
     quality: { at: '2026-12-15T00:00:00Z', takes: 12, winRate: 0.75, results: [
@@ -150,5 +150,5 @@ test('coach training page shows rows, runs and the before/after table', async ()
     ] },
   };
   const html = renderToString(h(CoachTrainingView, { data }));
-  for (const re of [/1,786/, /Before and after/, /breath-coach/, /0\.930/, /75%/, /Qwen\/Qwen3\.5-4B/, /Hindi/, /52\.0 MB/, /Where do I breathe/]) assert.match(html, re);
+  for (const re of [/1,786/, /Before and after/, /breath-coach/, /0\.930/, /75%/, /Qwen\/Qwen3\.5-4B/, /Hindi/, /52\.0 MB/, /Where do I breathe/, /Line 3 runs out/, /belly book/]) assert.match(html, re);
 });
