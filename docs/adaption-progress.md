@@ -31,15 +31,15 @@ Nothing is lost. On the training laptop, from the repo folder:
 
 ## Latest snapshot
 
-Taken 2026-12-15 11:08 IST on the training laptop.
+Taken 2026-12-15 11:18 IST on the training laptop.
 
 | | |
 | --- | --- |
-| Agent plans kept (distilled.jsonl) | 10 of 300 takes |
+| Agent plans kept (distilled.jsonl) | 32 of 300 takes |
 | Invented rows (invented.jsonl) | 0 |
 | Singer 👍 rows (feedback.jsonl) | 0 |
 | Open Adaption ids (state.json) | inventId 5995c4a0-9bcf-4a57-9136-6f624a1707e4 |
-| Last distill line | – |
+| Last distill line |   30 coached, 28 kept, ~0.0563 credits |
 | Last invent line |   running |
 
 ## Notes
