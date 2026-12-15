@@ -7,7 +7,7 @@ export GIT_AUTHOR_NAME="Afreen Hossain" GIT_AUTHOR_EMAIL="131018705+afreenorbit@
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
 while true; do
   d=data/adaption
-  n() { [ -f "$d/$1" ] && grep -c . "$d/$1" || echo 0; }
+  n() { cat "$d/$1" 2>/dev/null | grep -c . || true; }
   inv=$(grep -E "Estimate|Started|Resuming|Invented|✖|running|succeeded|failed" $d/invent.log 2>/dev/null | tail -1)
   dis=$(grep -E "coached|done|cap|✖" $d/distill.log 2>/dev/null | tail -1)
   ids=$(node -e "const s=require('./$d/state.json');console.log(['inventId','trainDatasetId','runId'].filter(k=>s[k]).map(k=>k+' '+s[k]).join(', ')||'none open')" 2>/dev/null)
