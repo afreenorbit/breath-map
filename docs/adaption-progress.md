@@ -184,3 +184,28 @@ Command: `npm run adaption -- compare --model rules --model adaption:deepseek-v4
   `npx remotion render src/index.ts BreathMap out/breath-map-promo-nobgm.mp4 --props=props-nobgm.json` (about 9 min each).
 - `.env` on the training laptop now sets `COACH_PROVIDER=adaption`, `ADAPTION_TRAINED_URL=http://localhost:11434/v1`,
   `ADAPTION_TRAINED_MODEL=qwen3.5:4b`: the app coaches with the local 4B model (first reply after a cold start ~70 s).
+
+## Full coach agent on held-out takes (2026-12-15 19:55)
+
+`npm run adaption -- compare --model rules --model qwen3.5:4b@http://localhost:11434/v1 --model agent` scores the app's
+tool-using coach agent (`agent`, new in compare) on the same 12 held-out takes. Log: `data/adaption/compare-agent.log`.
+
+| Coach | Score |
+|---|---|
+| Coach agent on Adaption (DeepSeek V4.1 Flash) | **0.941** |
+| Qwen3.5-4B in Ollama | 0.909 |
+| Rule coach | 0.851 |
+
+The agent beats the rule coach on 92% of takes (one take fell back to the rule plan after a network error and is
+scored as that). Under 1 credit.
+
+## Ask a coach (2026-12-15)
+
+`#/ask` in the app shows the singer Q&A Adaption invented, by language, with search
+(`server/adaption/coach-qa.json`, `GET /api/coach-qa`). 274 rows that read as instructions to a model rather than a
+singer's question are left out, leaving 1,226. Screenshots: `docs/screenshots/ask-coach.png`, `ask-coach-hindi.png`.
+
+## Demo video update
+
+The Adaption scene leads with the agent result ("The best plans come from Adaption"), then shows Ask a coach in Hindi;
+the voiceover names Adaption. The 1:20 gap now shows the Progress page. 97 s.

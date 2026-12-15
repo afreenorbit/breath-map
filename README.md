@@ -86,12 +86,13 @@ above a cap. Details: [docs/adaption.md](docs/adaption.md); the run itself is lo
 
 ![Coach training: 1,758 training rows, the before table, the finished AutoScientist run on Qwen3.5-4B, invented Q&A in six languages, and a plan the coach agent wrote](docs/screenshots/coach-training.png)
 
-**A small model on a laptop coaches best.** On 12 held-out takes (songs no training row used), Qwen3.5-4B running
-locally in Ollama scores **0.913**, ahead of the hosted DeepSeek V4.1 Flash agent (**0.821**) and the rule coach
-(**0.851**), and it beats the rule coach on 83% of takes. So the coach can run on the singer's own computer: free,
-offline, and private. The training set behind the next step: 86 plans from the coach agent (mean score 0.96) and 1,500
-Q&A rows Adaption invented, half of them in Hindi, Spanish, French, Portuguese and Japanese; AutoScientist has already
-fine-tuned Qwen3.5-4B on them. The run is logged in [docs/adaption-progress.md](docs/adaption-progress.md).
+**Adaption's coach agent writes the best plans.** On 12 held-out takes (songs no training row used), the coach agent
+running on Adaption (DeepSeek V4.1 Flash, reading the take and placing breaths with its tools) scores **0.941** and
+beats the rule coach (**0.851**) on 92% of takes. A small Qwen3.5-4B running locally in Ollama comes second at
+**0.909**, so a good coach can also run on the singer's own computer: free, offline and private. The training set: 86
+plans from the coach agent (mean score 0.96) and 1,500 Q&A rows Adaption invented, half of them in Hindi, Spanish,
+French, Portuguese and Japanese; AutoScientist fine-tuned Qwen3.5-4B on them for under a tenth of a credit. The run is
+logged in [docs/adaption-progress.md](docs/adaption-progress.md).
 
 **Ask a coach, in six languages.** Adaption's Adaptive Data invented 1,500 singer questions with voice-teacher answers
 and translated half of them into Hindi, Spanish, French, Portuguese and Japanese, for 150 credits in about half an hour.
