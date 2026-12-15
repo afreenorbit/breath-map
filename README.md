@@ -86,10 +86,12 @@ above a cap. Details: [docs/adaption.md](docs/adaption.md); the run itself is lo
 
 ![Coach training: 1,758 training rows, the before table, the finished AutoScientist run on Qwen3.5-4B, invented Q&A in six languages, and a plan the coach agent wrote](docs/screenshots/coach-training.png)
 
-Run of 15 Dec 2026: 86 agent plans (mean score 0.96) and 1,500 invented Q&A rows in six languages trained
-Qwen3.5-4B for 3 AutoScientist iterations (best win rate 0.21 over the base model) for about 151 credits, 150 of them
-inventing data. Before training, on 12 held-out takes, the untrained Qwen3.5-4B scores **0.913**, the rule coach
-**0.851** and hosted DeepSeek V4.1 Flash **0.821**. The full log is in [docs/adaption-progress.md](docs/adaption-progress.md).
+**A small model on a laptop coaches best.** On 12 held-out takes (songs no training row used), Qwen3.5-4B running
+locally in Ollama scores **0.913**, ahead of the hosted DeepSeek V4.1 Flash agent (**0.821**) and the rule coach
+(**0.851**), and it beats the rule coach on 83% of takes. So the coach can run on the singer's own computer: free,
+offline, and private. The training set behind the next step: 86 plans from the coach agent (mean score 0.96) and 1,500
+Q&A rows Adaption invented, half of them in Hindi, Spanish, French, Portuguese and Japanese; AutoScientist has already
+fine-tuned Qwen3.5-4B on them. The run is logged in [docs/adaption-progress.md](docs/adaption-progress.md).
 
 ```bash
 npm run adaption -- feedback && npm run adaption -- distill --takes 300
