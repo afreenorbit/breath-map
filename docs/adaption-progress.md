@@ -52,14 +52,14 @@ Nothing is lost. On the training laptop, from the repo folder:
 
 ## Latest snapshot
 
-Taken 2026-12-15 12:50 IST on the training laptop.
+Taken 2026-12-15 13:00 IST on the training laptop.
 
 | | |
 | --- | --- |
 | Agent plans kept (distilled.jsonl) | 86 of 300 takes |
 | Invented rows (invented.jsonl) | 1500 |
 | Singer 👍 rows (feedback.jsonl) | 0 |
-| Open Adaption ids (state.json) | trainDatasetId 1a060dd1-7ba1-4fdc-bd85-2a03117dfe0b, runId 5173e7cc-8d96-47f3-a442-3e32de92cfcf |
+| Open Adaption ids (state.json) | trainDatasetId 1a060dd1-7ba1-4fdc-bd85-2a03117dfe0b |
 | Last distill line |   80 coached, 76 kept, ~0.1480 credits |
 | Last invent line | Invented: 1500 rows → invented.jsonl |
 
