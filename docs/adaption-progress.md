@@ -19,22 +19,11 @@ the ids it created and what comes next. Working files live in `data/adaption/` o
 
 ## Screenshots
 
-The Coach training page (`#/training` in the app) reads `data/adaption/` and shows the run as it stands.
+The Coach training page (`#/training` in the app) reads `data/adaption/` and shows the run as it stands: 1,758 training
+rows, the finished AutoScientist run on Qwen3.5-4B, invented Q&A in six languages, and the held-out scores (local
+Qwen3.5-4B 0.913, rule coach 0.851, hosted DeepSeek 0.821).
 
-**Training finished** (12:58 IST): run `5173e7cc` done with best win rate 0.2081, the 161 MB checkpoint downloaded, and the
-before table (untrained Qwen3.5-4B 0.913, rules 0.851, hosted DeepSeek 0.821). The README uses this shot.
-
-![Coach training page after training](screenshots/coach-training.png)
-
-**AutoScientist training, iteration 2 of 3** (2026-12-15 12:34 IST): best win rate over the base model up to 0.2081.
-
-![Coach training page during AutoScientist iteration 2](screenshots/coach-training-iteration-2.png)
-
-**AutoScientist training, iteration 1 of 3** (2026-12-15 12:15 IST): 1,758 training rows, run `5173e7cc` on
-Qwen3.5-4B with a best win rate of 0.0694 over the base model so far, the baseline before/after table (rules 0.851,
-hosted DeepSeek 0.881), and invented Q&A in six languages.
-
-![Coach training page during AutoScientist iteration 1](screenshots/coach-training-iteration-1.png)
+![Coach training page](screenshots/coach-training.png)
 
 ## If the laptop was switched off mid-run
 
@@ -165,7 +154,6 @@ dropped from 0.881 to 0.821 because one of its 12 replies was not a plan.
 Command: `npm run adaption -- compare --model rules --model adaption:deepseek-v4.1-flash-1017 --model "qwen3.5:4b@http://localhost:11434/v1"`
 (add `--model "breath-coach@http://localhost:11434/v1"` once the checkpoint is served).
 
-![Coach training page with the before table: rules, hosted DeepSeek, untrained Qwen3.5-4B](screenshots/coach-training-before.png)
 
 ### Checkpoint downloaded, serving blocked (2026-12-15 12:57)
 

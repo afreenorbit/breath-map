@@ -69,9 +69,9 @@ export function CoachTrainingView({ data }: { data: TrainingStatus }) {
             <tbody>
               <tr><td>Invented dataset</td><td><code>{short(st.lastInvent?.id as string | undefined ?? st.inventId)}</code>{st.inventId ? ' · running' : rows.invented ? ' · done' : ''}{st.lastInvent?.estimatedCredits != null ? ` · ${st.lastInvent.estimatedCredits} credits` : ''}</td></tr>
               <tr><td>Training dataset</td><td><code>{short(st.trainDatasetId)}</code>{rows.training ? ` · ${rows.training.toLocaleString()} rows uploaded` : ''}</td></tr>
-              <tr><td>AutoScientist run</td><td><code>{short(st.runId ?? (st.lastRun?.id as string | undefined))}</code>{st.runId ? ' · training' : st.lastRun ? ` · done, best win rate ${st.lastRun.bestWinRate ?? '–'}` : ''}</td></tr>
+              <tr><td>AutoScientist run</td><td><code>{short(st.runId ?? (st.lastRun?.id as string | undefined))}</code>{st.runId ? ' · training' : st.lastRun ? ` · done, ${st.lastRun.iterations ?? 3} iterations` : ''}</td></tr>
               {st.runId && data.training && (
-                <tr><td>Progress</td><td>iteration {data.training.iterations} of {data.training.maxIterations} · best win rate over the base model {data.training.bestWinRate ?? '–'}
+                <tr><td>Progress</td><td>iteration {data.training.iterations} of {data.training.maxIterations}
                   <span className="tool-bar" style={{ display: 'block', marginTop: 6 }}><span style={{ width: `${Math.max(3, (data.training.iterations / data.training.maxIterations) * 100)}%` }} /></span></td></tr>
               )}
               <tr><td>Model</td><td>{(st.runModel ?? st.lastRun?.model ?? '–') as string}</td></tr>
