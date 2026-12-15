@@ -18,7 +18,7 @@ Breath is the part of singing nobody can see. Voice teachers watch a student's c
 of air, but most singers practise alone, with no one to tell them they gasped before the high note or took a shallow
 chest breath. We wanted a coach that sees your breathing with nothing but the laptop camera you already have.
 
-| ![Sing to your laptop camera](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/home.png) | ![Why breath matters](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/impact.png) |
+| ![Sing to your laptop camera](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/devpost/home.jpg) | ![Why breath matters](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/devpost/impact.jpg) |
 |---|---|
 | Sing to your laptop camera | Why breath matters |
 
@@ -35,7 +35,7 @@ You sing to your laptop camera. Breath Map:
 - **Ask a coach**: 1,226 breathing questions answered like a voice teacher would, in English, Hindi, Spanish, French,
   Portuguese and Japanese.
 
-| ![A live take: chest and belly breathing from the webcam](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/live.png) | ![The report: breath marks on the lyrics, drills](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/report.png) | ![Progress: run-outs drop take after take](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/progress.png) |
+| ![A live take: chest and belly breathing from the webcam](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/devpost/live.jpg) | ![The report: breath marks on the lyrics, drills](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/devpost/report.jpg) | ![Progress: run-outs drop take after take](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/devpost/progress.jpg) |
 |---|---|---|
 | A live take: chest and belly breathing from the webcam | The report: breath marks on the lyrics, drills | Progress: run-outs drop take after take |
 
@@ -55,7 +55,7 @@ Adaption runs through the whole coach:
 5. **Quality gate.** `npm run adaption -- compare` scores every coach on held-out songs and reports to Sentry, so a worse
    coach shows up as an issue. Every step that spends credits shows a free estimate first and stops above a cap.
 
-| ![The coach agent on Adaption writes the best plans (0.941)](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/adaption-results.jpg) | ![Coach training: dataset, AutoScientist run, scores](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/coach-training.png) | ![Ask a coach: Q&A in six languages](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/ask-coach-hindi.png) |
+| ![The coach agent on Adaption writes the best plans (0.941)](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/devpost/adaption-results.jpg) | ![Coach training: dataset, AutoScientist run, scores](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/devpost/coach-training.jpg) | ![Ask a coach: Q&A in six languages](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/devpost/ask-coach-hindi.jpg) |
 |---|---|---|
 | The coach agent on Adaption writes the best plans (0.941) | Coach training: dataset, AutoScientist run, scores | Ask a coach: Q&A in six languages |
 
@@ -67,7 +67,7 @@ prescribe_drill → finish) that runs on Adaption, Groq or Claude, with a rule-b
 every model and tool call. The Adaption pipeline is a CLI (`npm run adaption -- check | feedback | distill | invent |
 train | compare`). The demo video is made in Remotion from real screenshots of the app. 108 tests.
 
-| ![Agent runs: every tool call traced in Sentry](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/agent-runs.png) | ![The breath trainer](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/breath-trainer.png) | ![Sessions](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/sessions.png) |
+| ![Agent runs: every tool call traced in Sentry](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/devpost/agent-runs.jpg) | ![The breath trainer](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/devpost/breath-trainer.jpg) | ![Sessions](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/devpost/sessions.jpg) |
 |---|---|---|
 | Agent runs: every tool call traced in Sentry | The breath trainer | Sessions |
 
