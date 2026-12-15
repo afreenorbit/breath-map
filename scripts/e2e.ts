@@ -160,7 +160,7 @@ async function main() {
   if (config.adaptionApiKey) await step('Adaption key works (free calls only)', async () => {
     const api = new AdaptionApi(config.adaptionApiKey, config.adaptionBaseUrl);
     const { models } = await api.trainingModels();
-    const quote = await api.invent({ rows: 1, estimate: true });
+    const quote = await api.invent({ rows: 1, dataset_prompt: 'Singers asking a voice coach about breathing.', estimate: true });
     return ['PASS', `${quote.available_credits} credits available · AutoScientist can train ${models.length} models`];
   });
   if (config.adaptionTrainedUrl) await step('Trained coach writes a plan (AutoScientist checkpoint)', async () => {
