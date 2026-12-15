@@ -44,7 +44,9 @@ Nothing is lost. On the training laptop, from the repo folder:
 2. `npm run adaption -- invent --rows 750 --max-credits 150 >> data/adaption/invent.log 2>&1` resumes watching the dataset in
    `state.json` (`inventId`) and downloads it; it does not pay again. If `inventId` is gone and `invented.jsonl` has rows,
    invent is done.
-3. Training runs on Adaption's servers, not the laptop: `npm run adaption -- train --resume` picks up `runId` from `state.json`.
+3. Training runs on Adaption's servers, not the laptop: `npm run adaption -- train --resume` picks up `runId` from `state.json`
+   and downloads `coach-checkpoint.tgz`. Then `bash scripts/adaption/serve-ollama.sh` serves it as `breath-coach` and runs
+   the final compare.
 4. `bash scripts/adaption/snapshot.sh` restarts the 10-minute snapshot below (commits and pushes this file).
 
 ## Latest snapshot
