@@ -111,3 +111,12 @@ Taken 2026-12-15 11:59 IST on the training laptop.
 Hosted DeepSeek beats the rules on 67% of takes: it is specific where the rules are generic, but it rarely adds an
 earlier breath on the lines the singer ran out on. The first try scored it 0.202 because the model is a reasoning
 model and used the whole 1,200-token budget thinking, returning no text; compare now allows 4,000 tokens.
+
+### Serving the trained coach (2026-12-15)
+
+- Adaption returns a LoRA adapter to download, not a hosted endpoint, so the trained coach is served locally with
+  **Ollama** (approved; installed with `winget install Ollama.Ollama`).
+- Plan once `coach-checkpoint.tgz` is downloaded: unpack it to `data/adaption/checkpoint/`, pull the Qwen3.5-4B base
+  in Ollama, create `breath-coach` from a Modelfile (`FROM <base>` + `ADAPTER ./checkpoint`), then set in `.env`
+  `ADAPTION_TRAINED_URL=http://localhost:11434/v1` and `ADAPTION_TRAINED_MODEL=breath-coach`, and run
+  `npm run adaption -- compare`. If Adaption lists the trained model on its own `GET /models`, use that instead.
