@@ -92,7 +92,7 @@ export function CoachTrainingView({ data }: { data: TrainingStatus }) {
         )}
         {data.examples.invented && (
           <div className="card"><div className="eyebrow">A row Adaption invented</div>
-            <p><b>{data.examples.invented.prompt}</b></p><p className="muted">{data.examples.invented.completion}</p></div>
+            <p><b>{data.examples.invented.prompt}</b></p><p className="muted" style={{ whiteSpace: 'pre-line' }}>{data.examples.invented.completion.replace(/\*\*/g, '')}</p></div>
         )}
       </div>
     </div>

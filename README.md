@@ -84,7 +84,7 @@ Sentry, so a worse coach shows up as an issue. Every step that spends credits sh
 above a cap. Details: [docs/adaption.md](docs/adaption.md); the run itself is logged in
 [docs/adaption-progress.md](docs/adaption-progress.md).
 
-![Coach training: training rows, Adaption runs and a plan the coach agent wrote, mid-run](docs/screenshots/coach-training-progress.png)
+![Coach training: 1,758 training rows, the AutoScientist run on Qwen3.5-4B, invented Q&A in six languages, and a plan the coach agent wrote](docs/screenshots/coach-training.png)
 
 ```bash
 npm run adaption -- feedback && npm run adaption -- distill --takes 300
@@ -103,6 +103,7 @@ npm run adaption -- compare          # rules vs hosted vs trained, reported to S
 | ![Breath trainer](docs/screenshots/breath-trainer.png) **Breath trainer** | ![Progress](docs/screenshots/progress.png) **Progress** across takes |
 | ![Sessions](docs/screenshots/sessions.png) **Sessions** | ![Impact](docs/screenshots/impact.png) **Impact** |
 | ![Privacy](docs/screenshots/privacy.png) **Consent and data** | ![Report on a phone](docs/screenshots/report-mobile.png) **On a phone** |
+| ![Coach training](docs/screenshots/coach-training.png) **Coach training**: data and runs behind the trained coach | |
 
 Also: practise one line with a pace guide, compare two takes line by line, and send your teacher a one-file handout.
 
