@@ -226,3 +226,7 @@ export interface TrainingStatus {
   checkpoint: { bytes: number; at: string } | null;
   quality: { at: string; takes: number; winRate: number | null; results: { coach: string; mean: number; checks: Record<string, number> }[] } | null;
 }
+
+/** One singer question and a coach's answer, invented by Adaption's Adaptive Data (GET /api/coach-qa). */
+export interface CoachQa { q: string; a: string; lang: string }
+export interface CoachQaResult { total: number; counts: Record<string, number>; matches: number; items: CoachQa[] }

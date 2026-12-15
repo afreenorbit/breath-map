@@ -17,7 +17,7 @@ const json = <T>(name: string): T | null => { const f = path.join(dir(), name); 
 const clip = (s: string, n = 600) => (s.length > n ? s.slice(0, n) + '…' : s);
 
 /** A rough language tag from the script, for the invented rows' mix. */
-function lang(s: string) {
+export function lang(s: string) {
   if (/[\u0900-\u097F]/.test(s)) return 'hi';
   if (/[\u3040-\u30FF\u4E00-\u9FFF]/.test(s)) return 'ja';
   const score = (re: RegExp) => (s.match(re) ?? []).length;

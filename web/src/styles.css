@@ -484,3 +484,14 @@ code { font-family: var(--mono); font-size: 0.92em; }
 pre.example { font-family: var(--mono); font-size: 12.5px; white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow: auto; margin: 8px 0 0; color: var(--ink-2, inherit); }
 .plan-example p { margin: 8px 0; line-height: 1.55; }
 .plan-example ul { margin: 6px 0 6px 18px; padding: 0; line-height: 1.5; }
+
+/* Ask a coach */
+.qa-tabs, .qa-prompts { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 10px; }
+.chip { border: 1px solid var(--line, rgba(255,255,255,.12)); background: rgba(255,255,255,.04); color: inherit; border-radius: 999px; padding: 8px 16px; font: inherit; cursor: pointer; }
+.chip.active { background: var(--gold); color: #1a1224; border-color: transparent; font-weight: 600; }
+.chip.active .faint { color: rgba(26,18,36,.6); }
+.qa-search { width: 100%; max-width: 560px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--line, rgba(255,255,255,.12)); background: rgba(255,255,255,.04); color: inherit; font: inherit; }
+.qa-list { display: flex; flex-direction: column; gap: 10px; }
+.card.qa { padding: 0; }
+.qa-q { width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; font-weight: 600; padding: 18px 22px; cursor: pointer; line-height: 1.45; }
+.qa-a { margin: 0; padding: 0 22px 20px; white-space: pre-line; line-height: 1.6; color: var(--muted, #b7aacd); }

@@ -93,6 +93,14 @@ offline, and private. The training set behind the next step: 86 plans from the c
 Q&A rows Adaption invented, half of them in Hindi, Spanish, French, Portuguese and Japanese; AutoScientist has already
 fine-tuned Qwen3.5-4B on them. The run is logged in [docs/adaption-progress.md](docs/adaption-progress.md).
 
+**Ask a coach, in six languages.** Adaption's Adaptive Data invented 1,500 singer questions with voice-teacher answers
+and translated half of them into Hindi, Spanish, French, Portuguese and Japanese, for 150 credits in about half an hour.
+They ship in the app as **Ask a coach** (`#/ask`): pick a language, search "run out of air" or "lip trills", read the
+answer. The 1,226 that read as a singer's own question are shown; the same rows also train the coach.
+
+| ![Ask a coach in English: searching "run out of air"](docs/screenshots/ask-coach.png) | ![Ask a coach in Hindi](docs/screenshots/ask-coach-hindi.png) |
+|---|---|
+
 ```bash
 npm run adaption -- feedback && npm run adaption -- distill --takes 300
 npm run adaption -- invent --rows 1000 --max-credits 150
@@ -110,7 +118,7 @@ npm run adaption -- compare          # rules vs hosted vs trained, reported to S
 | ![Breath trainer](docs/screenshots/breath-trainer.png) **Breath trainer** | ![Progress](docs/screenshots/progress.png) **Progress** across takes |
 | ![Sessions](docs/screenshots/sessions.png) **Sessions** | ![Impact](docs/screenshots/impact.png) **Impact** |
 | ![Privacy](docs/screenshots/privacy.png) **Consent and data** | ![Report on a phone](docs/screenshots/report-mobile.png) **On a phone** |
-| ![Coach training](docs/screenshots/coach-training.png) **Coach training**: data and runs behind the trained coach | |
+| ![Coach training](docs/screenshots/coach-training.png) **Coach training**: data and runs behind the trained coach | ![Ask a coach](docs/screenshots/ask-coach.png) **Ask a coach**: breath Q&A in six languages, made with Adaption |
 
 Also: practise one line with a pace guide, compare two takes line by line, and send your teacher a one-file handout.
 

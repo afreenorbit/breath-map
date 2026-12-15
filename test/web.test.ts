@@ -35,6 +35,7 @@ const pages: [string, RegExp[]][] = [
   ['#/report/abc', [/Loading your breath map/]],
   ['#/live/abc', [/./]],
   ['#/training', [/Loading coach training/]],
+  ['#/ask', [/Breathing questions/, /हिन्दी/, /日本語/, /made with Adaption/]],
 ];
 
 for (const [hash, expects] of pages) {
@@ -152,4 +153,15 @@ test('coach training page shows rows, runs and the before/after table', async ()
   };
   const html = renderToString(h(CoachTrainingView, { data }));
   for (const re of [/1,786/, /Before and after/, /breath-coach/, /0\.930/, /75%/, /Qwen\/Qwen3\.5-4B/, /Hindi/, /52\.0 MB/, /Where do I breathe/, /Line 3 runs out/, /belly book/]) assert.match(html, re);
+});
+
+test('the Ask a coach library answers in six languages from Adaption data', async () => {
+  const { coachQa } = await import('../server/adaption/qa.js');
+  const all = coachQa({});
+  assert.ok(all.total > 1000);
+  for (const l of ['en', 'hi', 'es', 'fr', 'pt', 'ja']) assert.ok((all.counts[l] ?? 0) > 50, l);
+  const hi = coachQa({ lang: 'hi' });
+  assert.ok(hi.items.length > 0 && /[\u0900-\u097F]/.test(hi.items[0].q));
+  const hits = coachQa({ q: 'lip trill' });
+  assert.ok(hits.matches > 0 && hits.items.every((r) => /lip trill/i.test(r.q + r.a)));
 });

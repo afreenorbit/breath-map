@@ -26,7 +26,11 @@ export interface AgentRunsData { summary: RunSummary; rows: RunRow[] }
 export type { TrainingStatus } from '../../../shared/types';
 import type { TrainingStatus } from '../../../shared/types';
 
+export type { CoachQaResult } from '../../../shared/types';
+import type { CoachQaResult } from '../../../shared/types';
+
 export const api = {
+  coachQa: (lang: string, q: string) => fetch(`/api/coach-qa?lang=${encodeURIComponent(lang)}&q=${encodeURIComponent(q)}`).then((r) => j<CoachQaResult>(r)),
   adaption: () => fetch('/api/adaption').then((r) => j<TrainingStatus>(r)),
   agentRuns: () => fetch('/api/agent-runs').then((r) => j<AgentRunsData>(r)),
   health: () => fetch('/api/health').then((r) => j<Health>(r)),

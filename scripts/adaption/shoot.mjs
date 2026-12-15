@@ -13,6 +13,9 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, dev
 page.on('pageerror', (e) => console.error('page error:', e.message));
 await page.goto(`${base}/${hash}`);
 await page.waitForTimeout(1200);
-await page.screenshot({ path: out, fullPage: true });
+// SHOOT_CLICK clicks a button by its text, SHOOT_FILL types into the first text box (e.g. a search).
+if (process.env.SHOOT_CLICK) { await page.getByRole('tab', { name: new RegExp(process.env.SHOOT_CLICK) }).first().click(); await page.waitForTimeout(800); }
+if (process.env.SHOOT_FILL) { await page.getByRole('textbox').first().fill(process.env.SHOOT_FILL); await page.waitForTimeout(900); }
+await page.screenshot({ path: out, fullPage: process.env.SHOOT_FULL !== '0' });
 await browser.close();
 console.log('saved', out);

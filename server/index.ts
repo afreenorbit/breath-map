@@ -21,6 +21,7 @@ import { exportHtml, exportFileName } from './export.js';
 import { recordLiveTake, sendCoachFeedback } from './observe.js';
 import { adviceFor } from '../shared/readiness.js';
 import { trainingStatus } from './adaption/status.js';
+import { coachQa } from './adaption/qa.js';
 
 const app = express();
 app.use(express.json({ limit: '5mb' }));
@@ -45,6 +46,7 @@ app.get('/api/agent-runs', async (_req, res) => {
 });
 
 app.get('/api/adaption', (_req, res) => res.json(trainingStatus()));
+app.get('/api/coach-qa', (req, res) => res.json(coachQa({ lang: String(req.query.lang ?? '') || undefined, q: String(req.query.q ?? ''), limit: Number(req.query.limit) || undefined })));
 
 app.post('/api/sessions', async (req, res) => {
   const { title, lyrics } = req.body ?? {};

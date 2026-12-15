@@ -264,11 +264,12 @@ async function watchRun(a: AdaptionApi, id: string) {
 
 // ---------- 5. Before / after: score coaches on songs no training row used
 
-interface Coach { label: string; target?: ChatTarget }
+interface Coach { label: string; target?: ChatTarget; agent?: boolean }
 
-/** rules | adaption:<hosted model> | <model>@<OpenAI-compatible base URL> */
+/** rules | agent (the app's tool-using coach agent on Adaption) | adaption:<hosted model> | <model>@<OpenAI-compatible base URL> */
 function parseCoach(spec: string): Coach {
   if (spec === 'rules') return { label: 'rules' };
+  if (spec === 'agent') return { label: `agent:${config.adaptionModel}`, agent: true };
   if (spec.startsWith('adaption:')) return { label: spec, target: { url: config.adaptionBaseUrl, model: spec.slice(9), key: config.adaptionApiKey } };
   const at = spec.lastIndexOf('@');
   if (at > 0) {
@@ -285,7 +286,20 @@ function heldOutTakes(seeds: number) {
   }));
 }
 
+let agentFallbacks = 0;
+
 async function scoreCoach(c: Coach, a: ReturnType<typeof analyze>): Promise<PlanScore> {
+  if (c.agent) {
+    // The full coach agent exactly as the app runs it with COACH_PROVIDER=adaption: tools, then one plan.
+    const saved = { p: config.coachProvider, u: config.adaptionTrainedUrl };
+    config.coachProvider = 'adaption'; config.adaptionTrainedUrl = '';
+    try {
+      const { runCoachAgent } = await import('../../server/coach/agent.js');
+      const r = await runCoachAgent(`heldout-agent-${Math.random().toString(36).slice(2, 8)}`, a);
+      if (r.by !== 'agent') agentFallbacks++;
+      return scorePlan(JSON.stringify(planFromReport(r)), a);
+    } finally { config.coachProvider = saved.p; config.adaptionTrainedUrl = saved.u; }
+  }
   if (!c.target) return scorePlan(JSON.stringify(planFromReport(ruleCoach(a))), a);
   // Reasoning models (DeepSeek V4.1 Flash) spend over 1,000 tokens thinking before the plan, so give every coach room.
   try { return scorePlan((await chatOnce(c.target, planPrompt(a), { maxTokens: 4000 })).text, a); }
@@ -321,6 +335,7 @@ async function compare() {
     ...results.map((r) => `| ${r.coach} | **${r.mean}** | ${checkNames.map((k) => r.checks[k]).join(' | ')} |`),
   ].join('\n');
   say(`\n${table}`);
+  if (agentFallbacks) say(`\nThe agent fell back to the rule coach on ${agentFallbacks} take(s); those are scored as the rule plan the singer would see.`);
   if (winRate !== null) say(`\n${last.coach} beats ${first.coach} on ${Math.round(winRate * 100)}% of takes (ties count half).`);
 
   Sentry.startSpan({ name: 'coach quality before/after', op: 'breath_map.coach_quality', forceTransaction: true, attributes: { 'breath_map.takes': takes.length, 'breath_map.before': first.coach, 'breath_map.after': last.coach, ...(winRate !== null ? { 'breath_map.win_rate': winRate } : {}) } }, (span) => {

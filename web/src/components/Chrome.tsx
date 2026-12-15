@@ -11,6 +11,7 @@ export function Nav({ page }: { page: string }) {
         {link('#/how', 'How it works', 'how')}
         {link('#/impact', 'Impact', 'impact')}
         {link('#/practice', 'Trainer', 'practice')}
+        {link('#/ask', 'Ask a coach', 'ask')}
         {link('#/progress', 'Progress', 'progress')}
         {link('#/sessions', 'Sessions', 'sessions')}
       </div>
