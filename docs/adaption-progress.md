@@ -17,6 +17,18 @@ the ids it created and what comes next. Working files live in `data/adaption/` o
 
 **Next command:** `npm run adaption -- distill --takes 300 --concurrency 2` (rerun until it reports 0 takes left; it skips takes already kept)
 
+## If the laptop was switched off mid-run
+
+Nothing is lost. On the training laptop, from the repo folder:
+
+1. `npm run adaption -- distill --takes 300 --concurrency 1 >> data/adaption/distill.log 2>&1` carries on: kept plans are
+   saved one by one and skipped on rerun.
+2. `npm run adaption -- invent --rows 750 --max-credits 150 >> data/adaption/invent.log 2>&1` resumes watching the dataset in
+   `state.json` (`inventId`) and downloads it; it does not pay again. If `inventId` is gone and `invented.jsonl` has rows,
+   invent is done.
+3. Training runs on Adaption's servers, not the laptop: `npm run adaption -- train --resume` picks up `runId` from `state.json`.
+4. `bash scripts/adaption/snapshot.sh` restarts the 10-minute snapshot below (commits and pushes this file).
+
 ## Notes
 
 ### Step 0: check (2026-12-15)
