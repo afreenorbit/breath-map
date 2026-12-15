@@ -191,7 +191,11 @@ async function poll<T>(get: () => Promise<T>, done: (t: T) => boolean, opts: Wai
   let wait = opts.intervalMs ?? first;
   for (;;) {
     let t: T | undefined;
-    try { t = await get(); } catch (err) { if (!(err instanceof AdaptionError && TRANSIENT.has(err.status))) throw err; }
+    try { t = await get(); } catch (err) {
+      // A dropped connection ("fetch failed") is as passing as a 503: the job keeps running on Adaption's side.
+      const network = err instanceof TypeError && /fetch failed|network|ECONNRESET|ETIMEDOUT|ENOTFOUND/i.test(`${err.message} ${(err as { cause?: { code?: string } }).cause?.code ?? ''}`);
+      if (!network && !(err instanceof AdaptionError && TRANSIENT.has(err.status))) throw err;
+    }
     if (t !== undefined) {
       opts.onTick?.(t);
       if (done(t)) return t;
