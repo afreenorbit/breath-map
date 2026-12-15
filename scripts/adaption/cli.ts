@@ -212,7 +212,8 @@ async function train() {
     model: String(opt['train-model']),
     training_method: 'instruction',
     data_format: 'chat',
-    column_mapping: { prompt: 'prompt', completion: 'completion' },
+    // Adaption stores uploaded rows as original_* / enhanced_* columns (for a raw upload they are the same text).
+    column_mapping: { prompt: 'enhanced_prompt', completion: 'enhanced_completion' },
     max_iterations: num('max-iterations'),
     ...(augment ? { augmentation_domain_rows: augment } : {}),
     idempotency_key: `breath-map-${hash}`,
@@ -237,7 +238,12 @@ async function train() {
     say('\nNot started. AutoScientist has no price estimate in the API, so check the cost in the Adaption app, then run again with --yes.');
     return;
   }
-  const run = await a.train(req);
+  const run = await a.train(req).catch(async (err) => {
+    if (!/not in this dataset/i.test(String(err))) throw err;
+    say('AutoScientist did not find the enhanced_* columns; trying original_*.');
+    req.column_mapping = { prompt: 'original_prompt', completion: 'original_completion' };
+    return a.train(req);
+  });
   save({ ...state(), runId: run.id, runModel: run.model ?? req.model });
   say(`AutoScientist run ${run.id} started on ${run.model ?? req.model} (${run.status}, up to ${run.max_iterations} iterations, target win rate ${run.target_win_rate}).`);
   return watchRun(a, run.id);

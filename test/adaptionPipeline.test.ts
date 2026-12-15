@@ -168,7 +168,7 @@ test('train: uploads raw rows, recommends, and only starts AutoScientist with --
     assert.equal(start.dataset_id, 'ds_train');
     assert.equal(start.model, 'meta-llama/Llama-3.2-3B-Instruct');
     assert.equal(start.training_method, 'instruction');
-    assert.deepEqual(start.column_mapping, { prompt: 'prompt', completion: 'completion' });
+    assert.deepEqual(start.column_mapping, { prompt: 'enhanced_prompt', completion: 'enhanced_completion' });
     assert.equal(start.max_iterations, 2);
     assert.match(start.idempotency_key, /^breath-map-/);
     assert.match(r2.out, /best win rate 0.74/i);

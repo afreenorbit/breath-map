@@ -20,10 +20,13 @@ const clip = (s: string, n = 600) => (s.length > n ? s.slice(0, n) + '…' : s);
 function lang(s: string) {
   if (/[\u0900-\u097F]/.test(s)) return 'hi';
   if (/[\u3040-\u30FF\u4E00-\u9FFF]/.test(s)) return 'ja';
-  if (/[ñ¿¡]|\b(el|la|los|las|cómo|respiración|cantar)\b/i.test(s)) return 'es';
-  if (/[ãõ]|\b(você|respiração|como posso)\b/i.test(s)) return 'pt';
-  if (/[àâçèéêëîïôûù]|\b(le|la|les|comment|respiration|chanter)\b/i.test(s)) return 'fr';
-  return 'en';
+  const score = (re: RegExp) => (s.match(re) ?? []).length;
+  const pt = score(/ção|ções|[ãõ]|\b(você|não|uma|para|respiração|como|meu|minha|é|eu)\b/gi);
+  const es = score(/ción|[ñ¿¡]|\b(usted|una|para|respiración|cómo|mi|es|yo|el|los|del|pero)\b/gi);
+  const fr = score(/[èêàùâîôûœ]|\b(je|vous|les|des|une|est|pour|respiration|comment|mon|ma|que|et|pas)\b/gi);
+  const en = score(/\b(the|and|you|your|is|to|my|how|breath|breathing|what|of)\b/gi);
+  const best = Object.entries({ en, pt, es, fr }).sort((a, b) => b[1] - a[1])[0];
+  return best[0];
 }
 
 export function trainingStatus(): TrainingStatus {
