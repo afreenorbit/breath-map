@@ -13,7 +13,7 @@ import type { RawSession, TracePoint } from '../shared/types.js';
 
 test('URSing: camera + microphone stays above the accuracy floors and beats both the camera alone and the control', () => {
   const fx = loadFixtures();
-  assert.ok(fx.length >= 5, 'the five URSing songs in test/fixtures');
+  assert.ok(fx.length >= 8, 'the eight URSing songs in test/fixtures');
   const rows = fx.map(songAccuracy);
   const p = pooled(rows);
   assert.deepEqual(regressions(p), []);
