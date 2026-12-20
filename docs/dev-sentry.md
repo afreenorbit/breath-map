@@ -23,7 +23,9 @@ call. The same tool loop runs on three providers: **Adaption** (DeepSeek V4.1 Fl
 
 {% embed https://youtu.be/oX5RFsy_nxg %}
 
-<!-- TODO: swap for the Sentry cut once it's recorded -->
+The Sentry cut (1:39): [watch it on GitHub](https://github.com/afreenorbit/breath-map/blob/main/docs/media/sentry-cut.mp4).
+
+<!-- TODO: upload docs/media/sentry-cut.mp4 to YouTube and swap the embed above for it -->
 
 ## Code
 

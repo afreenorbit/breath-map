@@ -27,7 +27,9 @@ It's a practice tool, not a medical device. Breathing readings are estimates fro
 
 {% embed https://youtu.be/oX5RFsy_nxg %}
 
-<!-- TODO: swap for the Presage cut (live coach + Low and slow) once it's recorded -->
+The Presage cut (1:30): [watch it on GitHub](https://github.com/afreenorbit/breath-map/blob/main/docs/media/presage-cut.mp4).
+
+<!-- TODO: upload docs/media/presage-cut.mp4 to YouTube and swap the embed above for it -->
 
 ## Code
 
@@ -62,10 +64,10 @@ SmartSpectra Node SDK (`sendFrame`). Presage sends back two breathing traces, th
 Your breaths line up as beads coloured by belly share, next to an air gauge and a streak of good breaths.
 
 **After the take**, the microphone sharpens the camera's timing: a singer can only breathe in while silent, so each camera
-rise is placed in the silent gap it passes through. Checked against five singers' isolated vocal tracks (URSing
-dataset), camera plus microphone puts a breath in **80% of the gaps**, and **86% of its breaths land in a gap**
-(camera alone: 53% and 67%; a control with shifted windows: 60%). Then an AI coach agent reads the numbers and writes
-the breath marks.
+rise is placed in the silent gap it passes through. Checked against eight singers' isolated vocal tracks (URSing
+dataset, 488 s of singing, 108 silent gaps), camera plus microphone puts a breath in **79% of the gaps**, and **76% of
+its breaths land in a gap** (camera alone: 51% and 58%; a control with shifted windows: 57%). CI scores this on every
+push. Then an AI coach agent reads the numbers and writes the breath marks.
 
 **Low and slow** uses the same signal with no microphone. The lantern rises and falls with your combined breathing, glows
 green when the belly leads and orange from the chest. Each breath earns a ⭐ for breathing low (belly share ≥ 55%) and

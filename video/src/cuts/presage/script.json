@@ -1,0 +1,145 @@
+{
+ "voice": "hannah",
+ "edgeVoice": "en-US-EmmaMultilingualNeural",
+ "scenes": [
+  {
+   "id": "problem",
+   "head": 0.6,
+   "tail": 0.4,
+   "lines": [
+    {
+     "id": "p01",
+     "text": "Every singer has a line where they run out of air.",
+     "cap": "Every singer has a line where they *run out of air.*"
+    },
+    {
+     "id": "p02",
+     "text": "A voice teacher would see why: you breathed too high, or too late.",
+     "cap": "A voice teacher would see why: you breathed *too high, or too late.*"
+    },
+    {
+     "id": "p03",
+     "text": "But most singers practise alone, and you can't see your own breathing.",
+     "cap": "But most singers practise alone, and *you can't see your own breathing.*"
+    }
+   ]
+  },
+  {
+   "id": "product",
+   "tail": 0.4,
+   "lines": [
+    {
+     "id": "p04",
+     "text": "Breath Map is a breathing coach for singers.",
+     "cap": "Breath Map is a *breathing coach* for singers.",
+     "pre": 0.4
+    },
+    {
+     "id": "p05",
+     "text": "Sing to your laptop camera. It shows you how you breathe, then marks your lyrics with where to breathe.",
+     "cap": "Sing to your laptop camera. It *marks your lyrics* with where to breathe."
+    }
+   ]
+  },
+  {
+   "id": "presage",
+   "tail": 0.4,
+   "lines": [
+    {
+     "id": "p06",
+     "text": "It's built on Presage SmartSpectra. From an ordinary webcam, it reads chest and belly breathing, in real time.",
+     "cap": "Built on *Presage SmartSpectra*: chest and belly breathing from an ordinary webcam.",
+     "pre": 0.3
+    },
+    {
+     "id": "p07",
+     "text": "No straps. No sensors. A few lines of code, and we get two live breathing traces.",
+     "cap": "No straps. No sensors. *A few lines of code*, two live breathing traces."
+    }
+   ]
+  },
+  {
+   "id": "live",
+   "tail": 0.6,
+   "lines": [
+    {
+     "id": "p08",
+     "text": "While you sing, Breath Map coaches you live.",
+     "cap": "While you sing, Breath Map *coaches you live.*"
+    },
+    {
+     "id": "p09",
+     "text": "Here, it caught her running out of air, the moment it happened.",
+     "cap": "It caught her running out of air, *the moment it happened.*",
+     "pre": 2.4
+    }
+   ]
+  },
+  {
+   "id": "proof",
+   "tail": 0.5,
+   "lines": [
+    {
+     "id": "p10",
+     "text": "We tested it on isolated vocal tracks from eight singers. Three out of four breaths it finds land in a real silent gap: the only moments a singer can breathe.",
+     "cap": "Tested on 8 singers' vocal tracks: *3 out of 4 breaths* land in a real silent gap."
+    },
+    {
+     "id": "p15",
+     "text": "That's eight minutes of real singing, scored against each singer's own voice, in our test suite on every push.",
+     "cap": "*8 minutes of real singing*, scored against each singer's own voice, on every push."
+    },
+    {
+     "id": "p16",
+     "text": "Adding the microphone, to tell singing from silence, lifted the camera's score from fifty-eight percent to seventy-six.",
+     "cap": "Camera plus microphone: *58% → 76%* of breaths in a real gap."
+    },
+    {
+     "id": "p17",
+     "text": "And we sang into it ourselves: one live take, thirty-one breaths found, four times out of air.",
+     "cap": "Our own live take: *31 breaths found*, 4 times out of air."
+    }
+   ]
+  },
+  {
+   "id": "privacy",
+   "tail": 0.4,
+   "lines": [
+    {
+     "id": "p11",
+     "text": "Your camera video is never saved, and Presage telemetry stays off.",
+     "cap": "Your camera video is *never saved*, and Presage telemetry stays off."
+    }
+   ]
+  },
+  {
+   "id": "more",
+   "tail": 0.4,
+   "lines": [
+    {
+     "id": "p12",
+     "text": "No song? The same signal powers a breathing game.",
+     "cap": "No song? The same signal powers *a breathing game.*"
+    },
+    {
+     "id": "p13",
+     "text": "And after every take, you get breath marks on your lyrics, and drills for what went wrong.",
+     "cap": "After every take: *breath marks on your lyrics*, and drills for what went wrong.",
+     "pre": 1.2
+    }
+   ]
+  },
+  {
+   "id": "outro",
+   "tail": 2.6,
+   "lines": [
+    {
+     "id": "p14",
+     "text": "Breath Map. See every breath you sing.",
+     "cap": "",
+     "pre": 2.6
+    }
+   ]
+  }
+ ]
+}

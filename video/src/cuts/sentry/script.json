@@ -1,0 +1,160 @@
+{
+ "voice": "troy",
+ "edgeVoice": "en-US-AndrewMultilingualNeural",
+ "scenes": [
+  {
+   "id": "intro",
+   "head": 0.6,
+   "tail": 0.3,
+   "lines": [
+    {
+     "id": "s01",
+     "text": "This is Breath Map: a breathing coach for singers.",
+     "cap": "This is Breath Map: a *breathing coach* for singers."
+    },
+    {
+     "id": "s02",
+     "text": "You sing to your laptop camera, and it watches how you breathe.",
+     "cap": "You sing to your laptop camera, and it *watches how you breathe.*"
+    },
+    {
+     "id": "s03",
+     "text": "Then an AI coach reads your take, and pencils breath marks onto your lyrics.",
+     "cap": "Then an AI coach pencils *breath marks* onto your lyrics."
+    }
+   ]
+  },
+  {
+   "id": "agent",
+   "tail": 0.3,
+   "lines": [
+    {
+     "id": "s04",
+     "text": "The coach is an AI agent. It calls tools, step by step: find problem spots, place breath marks, prescribe drills.",
+     "cap": "The coach is an *AI agent*: it calls tools, step by step."
+    }
+   ]
+  },
+  {
+   "id": "problem",
+   "tail": 0.5,
+   "lines": [
+    {
+     "id": "s05",
+     "text": "But on one song, it spun for fifty-four seconds, then gave up.",
+     "cap": "But on one song, it spun for *54 seconds*, then gave up."
+    },
+    {
+     "id": "s06",
+     "text": "No crash. No error. Every request said OK. We couldn't see what went wrong.",
+     "cap": "No crash. No error. Every request said OK. *We couldn't see inside.*"
+    }
+   ]
+  },
+  {
+   "id": "sentry",
+   "tail": 0.4,
+   "lines": [
+    {
+     "id": "s07",
+     "text": "So we added Sentry.",
+     "cap": "So we added *Sentry.*",
+     "pre": 0.2
+    },
+    {
+     "id": "s08",
+     "text": "One setup call, and every model call, every tool call, and every token became a trace we could open.",
+     "cap": "One setup call, and every model call, tool call and token *became a trace.*",
+     "pre": 1.0
+    }
+   ]
+  },
+  {
+   "id": "found",
+   "tail": 0.4,
+   "lines": [
+    {
+     "id": "s09",
+     "text": "The trace showed why. From round three, every reply hit its token limit, and stopped mid-thought.",
+     "cap": "From round 3, every reply hit its *1,200-token limit* and stopped mid-thought."
+    },
+    {
+     "id": "s10",
+     "text": "The model never got to call a tool.",
+     "cap": "The model *never got to call a tool.*"
+    }
+   ]
+  },
+  {
+   "id": "fix",
+   "tail": 0.5,
+   "lines": [
+    {
+     "id": "s11",
+     "text": "We gave it more room, and told it to act. Twelve rounds became five. Fifty-four seconds became twenty-six. And it finished, every time.",
+     "cap": "More room, and a nudge to act: *12 rounds → 5, 54 s → 26 s.* It finished every time."
+    }
+   ]
+  },
+  {
+   "id": "more",
+   "tail": 0.4,
+   "lines": [
+    {
+     "id": "s12",
+     "text": "It also caught the coach asking for lyric lines that didn't exist: five errors in one take. Now, zero.",
+     "cap": "The coach asked for lyric lines that didn't exist: *5 errors in one take. Now 0.*"
+    },
+    {
+     "id": "s13",
+     "text": "And on Claude, it measured prompt caching: thirty-seven percent cheaper, every run.",
+     "cap": "On Claude, it measured prompt caching: *37% cheaper* per run."
+    }
+   ]
+  },
+  {
+   "id": "feedback",
+   "tail": 0.4,
+   "lines": [
+    {
+     "id": "s14",
+     "text": "When a singer taps thumbs down, it lands on the exact trace that wrote the plan.",
+     "cap": "A singer's 👎 lands on *the exact trace* that wrote the plan."
+    }
+   ]
+  },
+  {
+   "id": "impact",
+   "tail": 0.5,
+   "lines": [
+    {
+     "id": "s16",
+     "text": "We built and tested it on real takes: our own singing, and recordings of real singers from a public dataset.",
+     "cap": "Built and tested on *real takes*: our own singing, and real singers from a public dataset."
+    },
+    {
+     "id": "s17",
+     "text": "Along the way, Sentry traced over four hundred thousand tokens, and two hundred tool calls.",
+     "cap": "Sentry traced *103 model calls, 214 tool calls, 428K tokens.*"
+    },
+    {
+     "id": "s18",
+     "text": "Every push scores our breath detection as a Sentry trace. If accuracy drops, Sentry opens an issue, like a crash.",
+     "cap": "Every push scores accuracy as a Sentry trace. *If it drops, Sentry opens an issue.*"
+    }
+   ]
+  },
+  {
+   "id": "outro",
+   "tail": 2.6,
+   "lines": [
+    {
+     "id": "s15",
+     "text": "Breath Map. Every breath, traced with Sentry.",
+     "cap": "",
+     "pre": 3.2
+    }
+   ]
+  }
+ ]
+}

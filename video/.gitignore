@@ -1,0 +1,16 @@
+node_modules/
+out/
+capture/
+public/rec/*-frames/
+vo-test/
+# large or licensed media: captured or generated again by scripts/ (music is Pixabay-licensed, not for redistribution)
+public/rec/
+public/music/
+public/audio/
+public/audio2/
+public/shots/
+public/ursing/
+public/sfx/
+public/sentry/
+public/vo/
+public/vo3/

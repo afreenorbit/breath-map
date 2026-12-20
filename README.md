@@ -7,6 +7,12 @@ finds where you ran out of air, and pencils breath marks onto your lyrics, like 
 
 [![Breath Map demo video](https://img.youtube.com/vi/oX5RFsy_nxg/maxresdefault.jpg)](https://youtu.be/oX5RFsy_nxg)
 
+**Two challenge cuts** (made with [Remotion](video/), every number from a real run):
+
+| [![Sentry cut: Breath Map × Sentry](docs/media/sentry-cut-poster.jpg)](docs/media/sentry-cut.mp4) | [![Presage cut: the live coach catches a singer running out of air](docs/media/presage-cut-poster.jpg)](docs/media/presage-cut.mp4) |
+| --- | --- |
+| **[Sentry cut](docs/media/sentry-cut.mp4)** (1:39): a coach agent that silently gave up, the trace that showed why, and the fixes. | **[Presage cut](docs/media/presage-cut.mp4)** (1:30): breathing from a webcam, the live coach, and 8 real singers. |
+
 **Built with Adaption:** the coach agent running on Adaption writes the best breathing plans on songs it has never seen
 (**0.941**, ahead of a local Qwen3.5-4B at 0.909 and the rule coach at 0.851), Adaption invented the singer Q&A behind
 **Ask a coach** in six languages, and AutoScientist fine-tuned a laptop-sized coach. [More below](#a-coach-of-its-own-trained-with-adaption).
@@ -47,22 +53,31 @@ A singer from the [URSing dataset](https://doi.org/10.5281/zenodo.6404999), meas
 | Recorded video, first 60 s | 10 | 72% | 2 | 68 | Claude Opus 5.5 · 3 rounds · 7.6 s · $0.04 |
 | Same singer through the live page, 30 s | 8 | 72% | 1 | 72 | Claude Opus 5.5 · 2 rounds · 7.4 s · $0.03 |
 
-Breaths checked against each singer's isolated vocal track: five URSing singers, the first 60 s of each (305 s in all,
-Presage 3.5.0). A singer can only breathe in while silent, so a good reading puts its breaths in the silent gaps.
-`npm run quality` scores this on `test/fixtures/ursing-*.json`:
+Breaths checked against each singer's isolated vocal track: eight URSing singers, the first 60 s of each (488 s in all,
+108 silent gaps, Presage 3.5.0). A singer can only breathe in while silent, so a good reading puts its breaths in the
+silent gaps. `npm run quality` scores this on `test/fixtures/ursing-*.json`, and CI runs it on every push:
 
 | Singer | Gaps with a breath, camera alone | Breaths in a gap, camera alone | Gaps with a breath, camera + mic | Breaths in a gap, camera + mic | Control (wrong windows) |
 | --- | --- | --- | --- | --- | --- |
 | ACGN | 3/9 (33%) | 7/10 (70%) | **7/9 (78%)** | **11/12 (92%)** | 41% |
 | ANHE | 12/19 (63%) | 12/19 (63%) | **16/19 (84%)** | **17/20 (85%)** | 65% |
 | HUAA | 8/17 (47%) | 12/21 (57%) | **13/17 (77%)** | **18/22 (82%)** | 61% |
+| IAMY | 3/10 (30%) | 4/13 (31%) | **7/10 (70%)** | **8/15 (53%)** | 38% |
+| LWKU | 4/11 (36%) | 6/14 (43%) | **7/11 (64%)** | **9/14 (64%)** | 49% |
 | SUPE | 13/19 (68%) | 18/21 (86%) | **15/19 (79%)** | **21/23 (91%)** | 70% |
+| VSTC | 6/8 (75%) | 9/19 (47%) | **8/8 (100%)** | **11/20 (55%)** | 69% |
 | WDXH | 6/15 (40%) | 9/16 (56%) | **12/15 (80%)** | **15/18 (83%)** | 50% |
-| **All five** | **53%** | **67%** | **80%** | **86%** | 60% |
+| **All eight** | **51%** | **58%** | **79%** | **76%** | 57% |
 
+Adding the microphone lifts the camera from 51% to **79%** of gaps found, and from 58% to **76%** of breaths in a gap.
 The control times the camera with the wrong silent windows (shifted 2–4 s). On songs with a gap every 2–3 s a shifted
 window often still lands near a real one, so the control is not zero, but the real windows beat it on every singer.
-A sixth clip (CARO) was left out: it is filmed in landscape with the chest out of frame, and Presage found no breathing.
+Three singers (IAMY, LWKU, VSTC) are harder: only 53–64% of their breaths land in a gap, so that is where the finder
+has the most room to improve. A ninth clip (CARO) was left out: it is filmed in landscape with the chest out of frame,
+and Presage found no breathing.
+
+**Our own singing, too.** One 79 s live take of our own, sung into the app (not in the dataset): 31 breaths found and
+four phrases where the air ran out.
 
 Presage sees the chest and belly rise, but a rise is slow and often starts while the voice is still going, and short
 catch breaths barely move the chest. The microphone knows exactly when the singer was silent, so each camera rise is
@@ -75,6 +90,32 @@ empty: the microphone never adds a breath on its own, so about one gap in five s
 | Groq `gpt-oss-120b` (sample song) | 12 | 12 (0 failed) | 33,284 | 90.9 s | $0.013 | finished on the last round |
 | Adaption `deepseek-v4.1-flash` (sample song) | 5–6 | 8–9 marks, 3 drills (0 failed) | 22–28k | 19–26 s | <$0.01 | finished on its own |
 | Claude Opus 5.5, low effort, cache warm (sample song) | 2–3 | 12–13 (0 failed) | 6.4k | 12.5 s | $0.033 | finished on its own |
+
+## Presage SmartSpectra: breathing from an ordinary webcam
+
+No straps, no sensors: Presage reads chest and belly breathing from the camera, live. The server hands it frames and
+gets two breathing traces back (`server/presage/live.ts`):
+
+```ts
+const sdk = new mod.SmartSpectraSDK({ apiKey, requestedMetrics, enableTelemetry });
+sdk.on('metrics', (buf) => {
+  const d = readBreathing(messages, buf);   // breathing.upperTrace → chest, lowerTrace → belly
+  chest.push(...d.chest); belly.push(...d.belly);
+});
+sdk.useCustomInput(mod.FrameTransform.kNone);
+sdk.start();
+// then, for every webcam frame from the browser: pushFrame(rgba, width, height, tsUs)
+```
+
+| ![A live take: the singer's camera, Presage's chest and belly traces, and a readiness hint](docs/screenshots/presage/live-traces.jpg) | ![Low and slow: a breathing game read by Presage, a round of 6/6 breaths and 3 stars](docs/screenshots/presage/low-and-slow.jpg) |
+| --- | --- |
+| **Live take.** The camera, Presage's chest (orange) and belly (green) traces, breaths per minute, and Presage's readiness hint ("Too much movement…") shown to the singer. | **Low and slow.** The same traces drive a game with no singing: 6 breaths a round, a star for leading with the belly and a star for breathing out slowly. |
+
+Presage's readings are checked against real singers in CI ([table above](#real-results)), feed the
+[live coach](#live-coaching-and-a-breathing-game-presage-in-real-time), and stay on this computer: video is never
+saved and the SDK's telemetry is off ([Data](#data)).
+
+![Presage developer portal: the API key Breath Map signs its SDK sessions with](docs/screenshots/presage/portal-dashboard.jpg)
 
 ## Sentry: more than traces
 
@@ -91,6 +132,18 @@ Sentry traces found two real bugs in the coach and measured a fix for its cost
 
 ![Sentry: a chat span cut off at 1.2K output tokens, finish_reasons length](docs/screenshots/sentry/05-before-finish-reason-length.jpg)
 
+Straight from our Sentry project:
+
+| ![Before: round after round of chat spans and no tool calls](docs/screenshots/sentry/04-before-nine-empty-rounds.jpg) | ![After the fix: 26.6 s, and tool calls from round two](docs/screenshots/sentry/06-after-fix-agent-span.jpg) |
+| --- | --- |
+| **Before:** round after round of chat spans, no tool calls, then `gave_up`. | **After:** the agent span finishes in 26.6 s, with tool calls from round two. |
+| ![AI Agents dashboard: 103 LLM calls, 214 tool calls, 427,908 tokens](docs/screenshots/sentry/01-ai-agents-dashboard.jpg) | ![Issues: coach agent runs over budget, cost and time](docs/screenshots/sentry/11-issues-over-budget.jpg) |
+| **AI Agents dashboard** over development: 103 model calls, 214 tool calls, 427,908 tokens. | **Over-budget issues:** a run cost $0.052 against a $0.05 budget; another took 19 s against 15 s. |
+| ![Conversations: one take with 5 errors](docs/screenshots/sentry/08-conversations-list.jpg) | ![The broken tool call: No line 0. Lines are 0..-1.](docs/screenshots/sentry/07-broken-tool-call.jpg) |
+| **Conversations:** one take stands out with 5 errors. | **The broken tool call** behind them, now fixed. |
+| ![Claude chat span: 1,799 of 1,803 input tokens read from cache](docs/screenshots/sentry/13-claude-cache-read.jpg) | ![A singer's thumbs-down attached to the trace that wrote the plan](docs/screenshots/sentry/12-feedback-on-trace.jpg) |
+| **Prompt caching:** 1,799 of 1,803 input tokens read from cache. | **Singer feedback** lands on the trace of the run that wrote the plan. |
+
 | | What happens |
 | --- | --- |
 | Model calls | Every model call is a `gen_ai.chat` span: messages, reply, tool calls, `finish_reasons`, tokens in, out and cached. Adaption isn't auto-instrumented, so Breath Map writes these spans itself. |
@@ -98,7 +151,7 @@ Sentry traces found two real bugs in the coach and measured a fix for its cost
 | Coach feedback | 👍 / 👎 (and an optional note) under the coach's advice is saved with the take and sent to Sentry as **user feedback on the trace of the run that wrote it**, so a bad answer leads straight to its model and tool calls. |
 | Agent budgets | Each coach run reports cost, latency and tokens as **metrics**. A run over `AGENT_BUDGET_USD` (default $0.05) or `AGENT_BUDGET_MS` (15 s) raises a **warning issue** with the run attached, so Sentry's issue alerts fire. |
 | Camera pipeline | Live takes record Presage frames sent and failed, browser stalls, readiness codes (no face, chest not visible, too dark…) and reading coverage as span attributes and metrics, so bad lighting or a weak camera shows up across users. |
-| Accuracy in CI | `.github/workflows/quality.yml` runs the tests and `npm run quality` on every push. With a `SENTRY_DSN` secret, each run is a trace with accuracy metrics for that commit, and falling below the floors (under 75% of gaps, under 80% precision, or less than 10 points over the control) opens a Sentry **error issue**, like a crash would. |
+| Accuracy in CI | `.github/workflows/quality.yml` runs the tests and `npm run quality` on every push. With a `SENTRY_DSN` secret, each run is a trace with accuracy metrics for that commit, and falling below the floors (under 75% of gaps, under 72% of breaths in a gap, or less than 10 points over the control; set just under today's 79% and 76%) opens a Sentry **error issue**, like a crash would. |
 
 ## A coach of its own, trained with Adaption
 
@@ -195,6 +248,16 @@ npm run quality            # accuracy table over every fixture: camera, camera +
 npm run screenshots        # with the app running; FAKE_VIDEO / FAKE_AUDIO use a video as the webcam
 ```
 
+The challenge videos are a Remotion project in [`video/`](video/): scenes are timed from each script and its measured
+voice lines (`video/src/cuts/*/script.json`), and every voice line is transcribed back with Whisper to catch
+mispronounced words. Large and licensed assets (recordings, screenshots, music) stay out of git; `video/scripts/` captures them again.
+
+```bash
+cd video && npm install
+node scripts/vo3.mjs sentry --engine edge --edge-voice en-US-AndrewNeural   # voice lines + Whisper check
+npx remotion render src/index.ts SentryCut out/sentry-cut.mp4             # or PresageCut; --props=props-nobgm.json for no music
+```
+
 ## Data
 
 Camera frames go only to the local server and Presage's SDK; live video is never saved. Presage's models run on this
@@ -206,6 +269,6 @@ button. No accounts, no analytics. The full table is on the app's **Consent and 
 ## Credits
 
 URSing dataset (University of Rochester, Zenodo 10.5281/zenodo.6404999, CC BY 4.0) · "Amazing Grace" (public domain) ·
-Fraunces, Inter and JetBrains Mono (SIL OFL).
+Fraunces, Inter and JetBrains Mono (SIL OFL) · Video music: "Excavation" and "Warm" from Pixabay (Pixabay Content License).
 
 More: [Sentry tracing write-up](docs/sentry-tracing.md)
