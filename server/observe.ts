@@ -12,6 +12,76 @@ const num = (v: string | undefined, d: number) => (v && Number.isFinite(Number(v
 /** Per-run limits for the coach agent. Over either one, Sentry gets a warning issue for that run. */
 export const agentBudget = () => ({ usd: num(process.env.AGENT_BUDGET_USD, 0.05), ms: num(process.env.AGENT_BUDGET_MS, 15_000) });
 
+/** Prompt and reply text go on AI spans unless SENTRY_RECORD_AI_IO is off (same switch as server/instrument.ts). */
+export const recordAiIo = () => !['0', 'false', 'no', 'off'].includes((process.env.SENTRY_RECORD_AI_IO ?? 'true').toLowerCase());
+const clip = (s: string, n = 20_000) => (s.length > n ? `${s.slice(0, n)}…` : s);
+
+export interface ChatCall {
+  provider: string;
+  model: string;
+  /** The messages sent, as the provider takes them. Copied when the call starts. */
+  messages?: unknown;
+  system?: string;
+  tools?: string[];
+  temperature?: number;
+  maxTokens?: number;
+}
+export interface ChatReply {
+  text?: string;
+  toolCalls?: { name: string; args: string }[];
+  inputTokens: number;
+  outputTokens: number;
+  cachedInputTokens?: number;
+  cacheWriteTokens?: number;
+  responseModel?: string;
+  responseId?: string;
+  finishReason?: string;
+}
+
+/**
+ * One model call as a Sentry `gen_ai.chat` span, for providers Sentry does not auto-instrument
+ * (Adaption's hosted models and the trained coach, both plain fetch). Groq and Claude calls get the
+ * same span from Sentry's own integrations.
+ */
+export function traceChat<T>(call: ChatCall, fn: () => Promise<T>, read: (r: T) => ChatReply): Promise<T> {
+  const io = recordAiIo();
+  const attributes: Record<string, string | number> = {
+    'gen_ai.operation.name': 'chat',
+    'gen_ai.provider.name': call.provider,
+    'gen_ai.system': call.provider,
+    'gen_ai.request.model': call.model,
+    ...(call.temperature != null ? { 'gen_ai.request.temperature': call.temperature } : {}),
+    ...(call.maxTokens != null ? { 'gen_ai.request.max_tokens': call.maxTokens } : {}),
+    ...(call.tools?.length ? { 'gen_ai.request.available_tools': JSON.stringify(call.tools.map((name) => ({ name, type: 'function' }))) } : {}),
+    ...(io && call.messages != null ? { 'gen_ai.input.messages': clip(JSON.stringify(call.messages)) } : {}),
+    ...(io && call.system ? { 'gen_ai.system_instructions': clip(call.system, 8000) } : {}),
+  };
+  return Sentry.startSpan({ name: `chat ${call.model}`, op: 'gen_ai.chat', attributes }, async (span) => {
+    try {
+      const res = await fn();
+      const r = read(res);
+      span.setAttributes({
+        'gen_ai.response.model': r.responseModel ?? call.model,
+        'gen_ai.usage.input_tokens': r.inputTokens,
+        'gen_ai.usage.output_tokens': r.outputTokens,
+        'gen_ai.usage.total_tokens': r.inputTokens + r.outputTokens,
+        ...(r.cachedInputTokens ? { 'gen_ai.usage.input_tokens.cached': r.cachedInputTokens } : {}),
+        ...(r.cacheWriteTokens ? { 'gen_ai.usage.input_tokens.cache_write': r.cacheWriteTokens } : {}),
+        ...(r.responseId ? { 'gen_ai.response.id': r.responseId } : {}),
+        ...(r.finishReason ? { 'gen_ai.response.finish_reasons': JSON.stringify([r.finishReason]) } : {}),
+        ...(io && r.text ? { 'gen_ai.response.text': clip(r.text, 8000) } : {}),
+        ...(io && r.toolCalls?.length ? { 'gen_ai.response.tool_calls': clip(JSON.stringify(r.toolCalls.map((c) => ({ name: c.name, arguments: c.args })))) } : {}),
+      });
+      return res;
+    } catch (err) {
+      const status = (err as { status?: number })?.status;
+      span.setStatus({ code: 2, message: status ? `http_${status}` : 'model_error' });
+      span.setAttribute('error.type', status ? String(status) : err instanceof Error ? err.name : 'Error');
+      throw err;
+    }
+  });
+}
+
 /** Runs fn inside the given trace, so whatever it sends to Sentry lands on that trace. */
 function inTrace<T>(traceId: string | undefined, fn: () => T): T {
   if (!traceId || !/^[0-9a-f]{32}$/i.test(traceId)) return fn();
@@ -65,6 +135,10 @@ export function recordLiveTake(span: { setAttributes: (a: Record<string, string 
   Sentry.metrics.distribution('breath_map.presage.ok_share', okShare, { unit: 'ratio' });
   Sentry.metrics.distribution('breath_map.presage.stalls_per_min', durationSec > 0 ? (r.stalls / durationSec) * 60 : 0);
   for (const [code, n] of Object.entries(r.codes)) if (code !== '0') Sentry.metrics.count('breath_map.presage.readiness_issue', n, { attributes: { code } });
+  // What the live coach told the singer while they sang, from Presage's breathing in real time.
+  const cues = r.cues ?? {};
+  span?.setAttributes({ 'breath_map.live_cues': Object.values(cues).reduce((a, b) => a + b, 0), ...Object.fromEntries(Object.entries(cues).map(([k, n]) => [`breath_map.live_cue.${k}`, n])) });
+  for (const [kind, n] of Object.entries(cues)) Sentry.metrics.count('breath_map.live.cue', n, { attributes: { kind } });
 }
 
 /** What the breath pipeline found in one take, as metrics (any source: live, file or sample). */

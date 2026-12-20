@@ -10,15 +10,17 @@ import { ruleCoach } from '../coach/fallback.js';
 import { pickWarmup } from '../analysis/yourCode.js';
 import { findProblems } from '../coach/context.js';
 import { chatOnce } from './chat.js';
+import { traceChat } from '../observe.js';
 import { parsePlan, planPrompt, reportFromPlan } from './plan.js';
 
 export async function runTrainedCoach(sessionId: string, a: Analysis): Promise<CoachReport> {
   const target = { url: config.adaptionTrainedUrl, model: config.adaptionTrainedModel, key: config.adaptionTrainedKey || undefined, noThink: true };
+  Sentry.setConversationId(sessionId);
   return Sentry.startSpan(
     {
       name: 'invoke_agent breath_coach_trained',
       op: 'gen_ai.invoke_agent',
-      attributes: { 'gen_ai.operation.name': 'invoke_agent', 'gen_ai.agent.name': 'breath_coach_trained', 'gen_ai.system': 'adaption-autoscientist', 'gen_ai.request.model': target.model, 'breath_map.session_id': sessionId },
+      attributes: { 'gen_ai.operation.name': 'invoke_agent', 'gen_ai.agent.name': 'breath_coach_trained', 'gen_ai.system': 'adaption-autoscientist', 'gen_ai.request.model': target.model, 'gen_ai.conversation.id': sessionId, 'breath_map.session_id': sessionId },
     },
     async (span) => {
       const t0 = performance.now();
@@ -27,8 +29,9 @@ export async function runTrainedCoach(sessionId: string, a: Analysis): Promise<C
         latencyMs: Math.round(performance.now() - t0), rounds: 1, model: target.model, tools: [], inputTokens: inTok, outputTokens: outTok, costUsd: 0, outcome, ...(error ? { error } : {}),
       });
       try {
-        const r = await Sentry.startSpan({ name: `chat ${target.model}`, op: 'gen_ai.chat', attributes: { 'gen_ai.operation.name': 'chat', 'gen_ai.request.model': target.model } },
-          () => chatOnce(target, planPrompt(a)));
+        const prompt = planPrompt(a);
+        const r = await traceChat({ provider: 'adaption-autoscientist', model: target.model, messages: [{ role: 'user', content: prompt }] },
+          () => chatOnce(target, prompt), (x) => ({ text: x.text, inputTokens: x.inputTokens, outputTokens: x.outputTokens }));
         const { plan, dropped } = parsePlan(r.text, a);
         const got = reportFromPlan(plan);
         span.setAttributes({ 'gen_ai.usage.input_tokens': r.inputTokens, 'gen_ai.usage.output_tokens': r.outputTokens, 'breath_map.marks': got.marks.length, 'breath_map.dropped': dropped.length, 'breath_map.outcome': 'finished' });
