@@ -197,6 +197,8 @@ wss.on('connection', (ws: WebSocket, req) => {
     queue = queue.then(() => handle(data, false)).catch((e) => console.error('[live]', e));
   });
   ws.on('close', () => { queue = queue.then(() => onClose()).catch((e) => console.error('[live]', e)); });
+  // The breathing game: Presage on the camera only, nothing saved.
+  if (/^\/ws\/play(\?|$)/.test(req.url ?? '')) { setupPlay(ws, (h, c) => { handle = h; onClose = c; }); return; }
   const m = /^\/ws\/live\/([a-zA-Z0-9-]+)/.exec(req.url ?? '');
   const ready = (m ? loadSession(m[1]) : Promise.resolve(null)).then((s) => {
     if (!s) { ws.close(1008, 'unknown session'); return; }
@@ -215,13 +217,14 @@ function setupLive(ws: WebSocket, s: RawSession, bind: (h: (data: unknown, isBin
   let started = false;
   let startedAtMs = 0;
   const rms: RawSession['rms'] = [];
+  const cues: Record<string, number> = {};
 
   let takeSpan: ReturnType<typeof Sentry.startInactiveSpan> | undefined;
   const finish = async () => {
     if (!started) return;
     started = false;
     await live.stop();
-    s.reading = { framesSent: live.framesSent, framesFailed: live.framesFailed, stalls: live.stalls, codes: { ...live.codes } };
+    s.reading = { framesSent: live.framesSent, framesFailed: live.framesFailed, stalls: live.stalls, codes: { ...live.codes }, cues: { ...cues } };
     takeSpan?.setAttributes({
       'breath_map.chest_samples': live.chest.length, 'breath_map.belly_samples': live.belly.length,
       'breath_map.loudness_samples': rms.length, 'breath_map.presage_hints': new Set(live.hints).size,
@@ -241,12 +244,8 @@ function setupLive(ws: WebSocket, s: RawSession, bind: (h: (data: unknown, isBin
 
   bind(async (data, isBinary) => {
     if (isBinary) {
-      const buf = data as Buffer;
-      if (buf.byteLength <= FRAME_HEADER_BYTES || buf.readUInt8(0) !== 1) return;
-      const w = buf.readUInt32LE(1), h = buf.readUInt32LE(5), ts = buf.readDoubleLE(9);
-      const px = buf.subarray(FRAME_HEADER_BYTES);
-      if (px.byteLength !== w * h * 4) return;
-      live.pushFrame(px, w, h, ts);
+      const f = readFrame(data as Buffer);
+      if (f) live.pushFrame(f.px, f.w, f.h, f.ts);
       return;
     }
     let msg: LiveClientMsg;
@@ -259,6 +258,63 @@ function setupLive(ws: WebSocket, s: RawSession, bind: (h: (data: unknown, isBin
       await live.start(startedAtMs);
     } else if (msg.type === 'rms') {
       rms.push(...msg.points.filter((p) => Number.isFinite(p.t) && Number.isFinite(p.rms)));
+    } else if (msg.type === 'cue') {
+      if (started && /^[a-z_]{1,20}$/.test(msg.kind)) cues[msg.kind] = (cues[msg.kind] ?? 0) + 1;
+    } else if (msg.type === 'stop') {
+      await finish();
+    }
+  }, finish);
+}
+
+/** One camera frame from the browser (binary message), or null if it is not one. */
+function readFrame(buf: Buffer) {
+  if (buf.byteLength <= FRAME_HEADER_BYTES || buf.readUInt8(0) !== 1) return null;
+  const w = buf.readUInt32LE(1), h = buf.readUInt32LE(5), ts = buf.readDoubleLE(9);
+  const px = buf.subarray(FRAME_HEADER_BYTES);
+  return px.byteLength === w * h * 4 ? { px, w, h, ts } : null;
+}
+
+/**
+ * The breathing game (#/practice, camera mode): the same live Presage session as a take, but no
+ * microphone, no session file and no recording. Breathing comes back to the page and is gone when
+ * the game stops. Each round is a Sentry transaction with the camera pipeline's numbers.
+ */
+function setupPlay(ws: WebSocket, bind: (h: (data: unknown, isBinary: boolean) => Promise<void>, c: () => Promise<void>) => void) {
+  const send = (msg: LiveServerMsg) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(msg));
+  const live = new PresageLive();
+  live.on('trace', (chest, belly, rate) => send({ type: 'trace', chest, belly, rate }));
+  live.on('hint', (code, hint) => send({ type: 'hint', code, hint, advice: adviceFor(code, hint) }));
+  live.on('error', (code, message, retryable) => send({ type: 'error', code, message, retryable }));
+  live.on('status', (state, message) => send({ type: 'status', state, message }));
+  let started = false;
+  let startedAtMs = 0;
+  const cues: Record<string, number> = {};
+  let span: ReturnType<typeof Sentry.startInactiveSpan> | undefined;
+  const finish = async () => {
+    if (!started) return;
+    started = false;
+    await live.stop();
+    recordLiveTake(span, { framesSent: live.framesSent, framesFailed: live.framesFailed, stalls: live.stalls, codes: { ...live.codes }, cues }, (Date.now() - startedAtMs) / 1000);
+    span?.setAttributes({ 'breath_map.chest_samples': live.chest.length, 'breath_map.belly_samples': live.belly.length });
+    span?.end();
+    send({ type: 'status', state: 'stopped' });
+  };
+  bind(async (data, isBinary) => {
+    if (isBinary) {
+      const f = readFrame(data as Buffer);
+      if (f) live.pushFrame(f.px, f.w, f.h, f.ts);
+      return;
+    }
+    let msg: LiveClientMsg;
+    try { msg = JSON.parse(String(data)); } catch { return; }
+    if (msg.type === 'start' && !started) {
+      started = true;
+      startedAtMs = msg.startedAtMs;
+      send({ type: 'status', state: 'starting' });
+      span = Sentry.startInactiveSpan({ name: 'breathing game', op: 'breath_map.play', forceTransaction: true });
+      await live.start(startedAtMs);
+    } else if (msg.type === 'cue') {
+      if (started && /^[a-z_]{1,20}$/.test(msg.kind)) cues[msg.kind] = (cues[msg.kind] ?? 0) + 1;
     } else if (msg.type === 'stop') {
       await finish();
     }

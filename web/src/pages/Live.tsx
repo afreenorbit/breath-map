@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LiveServerMsg, RawSession, TracePoint } from '../../../shared/types';
 import { api } from '../lib/api';
 import { startCapture, type CaptureHandle } from '../lib/capture';
 import { go } from '../lib/router';
 import { Ribbon } from '../components/Ribbon';
 import { Loading } from '../components/Chrome';
+import { LiveCoachCard } from '../components/LiveCoach';
+import { holdCue, readLive, type Cue } from '../lib/liveCoach';
 
 type Phase = 'ready' | 'recording' | 'saving' | 'error';
 
@@ -23,6 +25,7 @@ export function Live({ id }: { id: string }) {
   const [lastTraceAt, setLastTraceAt] = useState(0);
   const [clock, setClock] = useState(Date.now());
   const handle = useRef<CaptureHandle | null>(null);
+  const shown = useRef<{ cue: Cue | null; at: number }>({ cue: null, at: 0 });
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => { api.get(id).then(setSession).catch((e) => setErr(e.message)); }, [id]);
@@ -78,6 +81,14 @@ export function Live({ id }: { id: string }) {
     }
   };
 
+  // Live coaching from Presage's breathing, four times a second (not on every microphone sample).
+  const tick = Math.floor(now * 4);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const read = useMemo(() => readLive(chest, belly, level, now), [chest, belly, tick]);
+  const held = phase === 'recording' && now >= 4 ? holdCue(shown.current, read.cue, Date.now()) : { cue: null, at: 0, fresh: false };
+  shown.current = { cue: held.cue, at: held.at };
+  useEffect(() => { if (held.fresh && held.cue) handle.current?.cue(held.cue.kind); }, [held.fresh, held.cue]);
+
   if (!session && !err) return <Loading>Getting your session…</Loading>;
   if (phase === 'saving') return <Loading>Reading your breaths and asking the coach…</Loading>;
   const mm = `${Math.floor(now / 60)}:${String(Math.floor(now % 60)).padStart(2, '0')}`;
@@ -118,6 +129,7 @@ export function Live({ id }: { id: string }) {
           </div>
         </div>
         <div style={{ display: 'grid', gap: 16 }}>
+          {phase === 'recording' && <LiveCoachCard read={read} cue={held.cue} settling={settling} />}
           <div className="card" style={{ padding: 18 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
               <div className="legend">

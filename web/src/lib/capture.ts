@@ -9,6 +9,8 @@ import { FRAME_HEADER_BYTES } from '../../../shared/types';
 export interface CaptureHandle {
   stop: () => Promise<Blob | null>;
   stream: MediaStream;
+  /** Tell the server about a live coach cue the page showed. */
+  cue: (kind: string) => void;
 }
 
 const W = 480, H = 360, FPS = 24;
@@ -34,13 +36,18 @@ export function captureErrorMessage(e: unknown): string {
 
 export const LOST_CONNECTION = 'Lost the connection to the Breath Map server. Press Stop to keep what was recorded so far.';
 
-export async function startCapture(sessionId: string, onMsg: (m: LiveServerMsg) => void, onLevel: (rms: number, t: number) => void): Promise<CaptureHandle> {
+/**
+ * `sessionId` null is the breathing game: camera only (no microphone, no recording), sent to /ws/play,
+ * where the server keeps nothing.
+ */
+export async function startCapture(sessionId: string | null, onMsg: (m: LiveServerMsg) => void, onLevel: (rms: number, t: number) => void): Promise<CaptureHandle> {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error(captureErrorMessage({ name: 'NoMediaDevices' }));
+  const withMic = sessionId !== null;
   let stream: MediaStream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      audio: withMic ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false,
     });
   } catch (e) {
     throw new Error(captureErrorMessage(e));
@@ -48,7 +55,7 @@ export async function startCapture(sessionId: string, onMsg: (m: LiveServerMsg) 
   const release = () => stream.getTracks().forEach((t) => t.stop());
 
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  const ws = new WebSocket(`${proto}://${location.host}/ws/live/${sessionId}`);
+  const ws = new WebSocket(`${proto}://${location.host}${withMic ? `/ws/live/${sessionId}` : '/ws/play'}`);
   ws.binaryType = 'arraybuffer';
   ws.onmessage = (e) => { if (typeof e.data === 'string') onMsg(JSON.parse(e.data)); };
   try {
@@ -95,15 +102,17 @@ export async function startCapture(sessionId: string, onMsg: (m: LiveServerMsg) 
     ws.send(buf);
   }, 1000 / FPS);
 
-  // Microphone loudness (RMS) at ~50 Hz, batched every 250 ms.
-  const ac = new AudioContext();
-  const src = ac.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
-  const an = ac.createAnalyser();
-  an.fftSize = 1024;
-  src.connect(an);
-  const samples = new Float32Array(an.fftSize);
+  // Microphone loudness (RMS) at ~50 Hz, batched every 250 ms. Without a microphone, only the clock ticks.
+  const ac = withMic ? new AudioContext() : null;
+  const an = ac?.createAnalyser();
+  if (ac && an) {
+    an.fftSize = 1024;
+    ac.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(an);
+  }
+  const samples = new Float32Array(1024);
   let batch: RmsPoint[] = [];
   const levelTimer = window.setInterval(() => {
+    if (!an) { onLevel(0, (performance.now() - t0) / 1000); return; }
     an.getFloatTimeDomainData(samples);
     let sum = 0;
     for (const s of samples) sum += s * s;
@@ -119,11 +128,13 @@ export async function startCapture(sessionId: string, onMsg: (m: LiveServerMsg) 
   // Local audio recording (for Whisper word timings, if turned on).
   let recorder: MediaRecorder | null = null;
   const chunks: Blob[] = [];
-  try {
-    recorder = new MediaRecorder(new MediaStream(stream.getAudioTracks()));
-    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-    recorder.start(1000);
-  } catch { recorder = null; }
+  if (withMic) {
+    try {
+      recorder = new MediaRecorder(new MediaStream(stream.getAudioTracks()));
+      recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      recorder.start(1000);
+    } catch { recorder = null; }
+  }
 
   const stop = async () => {
     stopping = true;
@@ -146,8 +157,9 @@ export async function startCapture(sessionId: string, onMsg: (m: LiveServerMsg) 
     });
     ws.close();
     release();
-    await ac.close();
+    await ac?.close();
     return audio;
   };
-  return { stop, stream };
+  const cue = (kind: string) => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'cue', kind })); };
+  return { stop, stream, cue };
 }

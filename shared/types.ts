@@ -137,6 +137,9 @@ export interface AgentRun {
   tools: { name: string; ok: boolean; ms: number; error?: string }[];
   inputTokens: number;
   outputTokens: number;
+  /** Of inputTokens, how many were read from the provider's prompt cache (cheaper) and written to it. */
+  cachedInputTokens?: number;
+  cacheWriteTokens?: number;
   /** Estimated from the model's list price; null when the price isn't known. */
   costUsd: number | null;
   outcome: 'finished' | 'forced_finish' | 'gave_up' | 'failed';
@@ -168,6 +171,8 @@ export interface LiveReading {
   stalls: number;
   /** Readiness reports from Presage, by code (0 = ok). */
   codes: Record<string, number>;
+  /** Live coach cues shown to the singer during the take, by kind (low_air, belly, good, long_phrase). */
+  cues?: Record<string, number>;
 }
 
 /** How much to trust this take's breathing reading. */
@@ -209,6 +214,8 @@ export type LiveServerMsg =
 export type LiveClientMsg =
   | { type: 'start'; width: number; height: number; startedAtMs: number }
   | { type: 'rms'; points: RmsPoint[] }
+  /** A live coach cue the page just showed (counted for the take's Sentry span and metrics). */
+  | { type: 'cue'; kind: string }
   | { type: 'stop' };
 
 /** Binary frame header: u8 type(=1) | u32 width | u32 height | f64 timestampUs | RGBA bytes. Little-endian. */

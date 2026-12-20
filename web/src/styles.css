@@ -495,3 +495,29 @@ pre.example { font-family: var(--mono); font-size: 12.5px; white-space: pre-wrap
 .card.qa { padding: 0; }
 .qa-q { width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; font-weight: 600; padding: 18px 22px; cursor: pointer; line-height: 1.45; }
 .qa-a { margin: 0; padding: 0 22px 20px; white-space: pre-line; line-height: 1.6; color: var(--muted, #b7aacd); }
+
+/* Live coach: cues from Presage's breathing while the singer sings */
+.live-cue { display: flex; gap: 10px; align-items: center; margin: 12px 0 14px; font-size: 18px; line-height: 1.35; min-height: 50px; transition: color 0.3s ease; }
+.live-cue .dot { flex: none; width: 12px; height: 12px; }
+.live-cue.cue-low_air { color: #ffb3bd; }
+.live-cue.cue-good { color: #b4f5e4; }
+.air-gauge, .breath-beads { display: grid; grid-template-columns: 70px 1fr 44px; gap: 10px; align-items: center; font-size: 13px; color: var(--faint); margin-top: 8px; }
+.air-track { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.air-fill { height: 100%; border-radius: 999px; transition: width 0.25s linear, background 0.3s ease; }
+.breath-beads > div { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-height: 22px; }
+.bead { display: inline-block; border-radius: 50%; box-shadow: 0 0 10px rgba(255, 255, 255, 0.15); }
+.mono { font-family: var(--mono); text-align: right; }
+@media (prefers-reduced-motion: reduce) { .air-fill, .live-cue { transition: none; } }
+
+/* Trainer modes and the Low and slow camera game */
+.mode-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.mode-tabs .chip { text-decoration: none; }
+.mode-tabs .chip.on { background: rgba(245, 194, 107, 0.18); border-color: var(--gold); color: var(--text, #fff); }
+.game-stage { display: grid; gap: 14px; justify-items: center; }
+.game-svg { width: 100%; max-width: 340px; }
+.game-label { fill: var(--faint); font-size: 11px; font-family: var(--mono); }
+.game-slots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; width: 100%; max-width: 360px; }
+.game-slot { display: flex; justify-content: center; gap: 2px; padding: 8px 0; border-radius: 12px; border: 1px dashed rgba(255, 255, 255, 0.14); font-size: 18px; }
+.game-slot.on { border-style: solid; background: rgba(255, 255, 255, 0.04); }
+.game-video { margin-top: 14px; aspect-ratio: 4 / 3; max-height: 220px; }
+@media (prefers-reduced-motion: reduce) { .game-svg circle { transition: none !important; } }
