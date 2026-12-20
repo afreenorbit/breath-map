@@ -73,12 +73,28 @@ empty: the microphone never adds a breath on its own, so about one gap in five s
 | Coach agent run | Rounds | Tool calls | Tokens | Time | Cost | Outcome |
 | --- | --- | --- | --- | --- | --- | --- |
 | Groq `gpt-oss-120b` (sample song) | 12 | 12 (0 failed) | 33,284 | 90.9 s | $0.013 | finished on the last round |
-| Claude Opus 5.5, low effort (URSing song) | 2–3 | 6 (0 failed) | 4,574–7,495 | 7.4–7.6 s | $0.03–0.04 | finished on its own |
+| Adaption `deepseek-v4.1-flash` (sample song) | 5–6 | 8–9 marks, 3 drills (0 failed) | 22–28k | 19–26 s | <$0.01 | finished on its own |
+| Claude Opus 5.5, low effort, cache warm (sample song) | 2–3 | 12–13 (0 failed) | 6.4k | 12.5 s | $0.033 | finished on its own |
 
 ## Sentry: more than traces
 
+Sentry traces found two real bugs in the coach and measured a fix for its cost
+([full write-up](docs/sentry-tracing.md)):
+
+- **Thinking ate the budget.** On Adaption every chat span from round 3 stopped at exactly 1,200 output tokens with
+  `finish_reasons: ["length"]` and no tool call. A bigger budget and a nudge after a cut-off reply took runs from
+  12 rounds, 44–54 s and `gave_up` to 5–6 rounds, 19–26 s and `finished`, with less than half the tokens.
+- **A broken tool call.** Conversations showed one take with 5 errors: on a song with no lyrics the agent asked for
+  line 0 (`No line 0. Lines are 0..-1.`). The tools now say up front that there are no lines to mark.
+- **Prompt caching, measured.** Claude's chat spans record cache reads: 4,887 of 4,893 input tokens from cache, and
+  $0.033 a run instead of $0.053 (−37%).
+
+![Sentry: a chat span cut off at 1.2K output tokens, finish_reasons length](docs/screenshots/sentry/05-before-finish-reason-length.jpg)
+
 | | What happens |
 | --- | --- |
+| Model calls | Every model call is a `gen_ai.chat` span: messages, reply, tool calls, `finish_reasons`, tokens in, out and cached. Adaption isn't auto-instrumented, so Breath Map writes these spans itself. |
+| Conversations | The take's session id is the conversation id, so a coach run and the singer's follow-up questions show up as one conversation. |
 | Coach feedback | 👍 / 👎 (and an optional note) under the coach's advice is saved with the take and sent to Sentry as **user feedback on the trace of the run that wrote it**, so a bad answer leads straight to its model and tool calls. |
 | Agent budgets | Each coach run reports cost, latency and tokens as **metrics**. A run over `AGENT_BUDGET_USD` (default $0.05) or `AGENT_BUDGET_MS` (15 s) raises a **warning issue** with the run attached, so Sentry's issue alerts fire. |
 | Camera pipeline | Live takes record Presage frames sent and failed, browser stalls, readiness codes (no face, chest not visible, too dark…) and reading coverage as span attributes and metrics, so bad lighting or a weak camera shows up across users. |
@@ -116,6 +132,18 @@ npm run adaption -- invent --rows 1000 --max-credits 150
 npm run adaption -- train            # uploads and checks; add --yes to start AutoScientist
 npm run adaption -- compare          # rules vs hosted vs trained, reported to Sentry
 ```
+
+## Live coaching and a breathing game (Presage, in real time)
+
+While you sing, Breath Map reads Presage's chest and belly traces four times a second and coaches you on the spot:
+**"Breathe at the next comma"** when the air left in your last breath runs low mid-phrase, **"Let the belly lead"** after a
+shallow chest breath, **"Nice low breath"** when the belly led. Your breaths line up as beads, coloured by how much came
+from the belly, with a gauge of the air left and a streak of good breaths.
+
+**Low and slow** (`#/practice/camera`) is a camera game with no singing: a lantern rises with your breathing, green when
+the belly leads and orange from the chest. Six breaths make a round, and each breath earns a star for breathing low
+and a star for breathing out slowly (at least 3 s and 1.5× the breath in). Nothing is recorded: frames go to Presage
+and are dropped, and only your best score stays in your browser.
 
 ## Pages
 
@@ -160,7 +188,7 @@ Videos are converted to MJPEG AVI with ffmpeg first, because the OpenCV in Presa
 
 ```bash
 npm run check -- --fetch   # every real step: Presage, Groq, the coach agent, Adaption, Sentry, the app (PASS / FAIL per step, keys masked)
-npm test                   # 108 tests
+npm test                   # 122 tests
 npm run ursing:check -- --dir scripts/ursing/clips/<song> --save-session   # Presage vs. a singer's vocal track
 npm run ursing:fixture     # songs with saved Presage traces -> test/fixtures (traces + vocal loudness, no audio)
 npm run quality            # accuracy table over every fixture: camera, camera + mic, control; reports to Sentry
@@ -169,8 +197,11 @@ npm run screenshots        # with the app running; FAKE_VIDEO / FAKE_AUDIO use a
 
 ## Data
 
-Camera frames go only to the local server and Presage's SDK; live video is never saved. The coach gets breathing numbers
-and lyrics, never video. Sessions are files in `data/`, and every report has a Delete button. No accounts, no analytics.
+Camera frames go only to the local server and Presage's SDK; live video is never saved. Presage's models run on this
+computer: during a measured 40 s clip the SDK sent about 2 KB per frame to Presage (a raw frame is about 690 KB), and
+Presage's telemetry is off (`PRESAGE_TELEMETRY=false`; the SDK's default is on). The coach (Adaption, Claude or Groq)
+gets breathing numbers and lyrics, never video or audio. Sessions are files in `data/`, and every report has a Delete
+button. No accounts, no analytics. The full table is on the app's **Consent and data** page (`#/privacy`).
 
 ## Credits
 
