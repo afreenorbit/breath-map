@@ -33,3 +33,9 @@ test('cost: list price for gpt-oss-120b, env override, unknown model is null', (
   assert.deepEqual(priceFor('some/other', { GROQ_PRICE_IN: '1', GROQ_PRICE_OUT: '2' }), { in: 1, out: 2 });
   assert.equal(priceFor('some/other', { GROQ_PRICE_IN: 'abc', GROQ_PRICE_OUT: '2' }), null);
 });
+
+test('cost: cached input tokens cost a tenth, cache writes a quarter more', () => {
+  // 1M input on Opus 5.5 ($4/M): 800k read from cache, 100k written, 100k fresh; no output.
+  assert.equal(estimateCost('claude-opus-5-5', 1_000_000, 0, {}, { read: 800_000, write: 100_000 }), 0.4 + 0.32 + 0.5);
+  assert.equal(estimateCost('claude-opus-5-5', 1_000_000, 0, {}), 4);
+});

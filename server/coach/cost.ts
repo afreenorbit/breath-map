@@ -22,8 +22,14 @@ export function priceFor(model: string, env: NodeJS.ProcessEnv = process.env): {
   return KNOWN[model] ?? null;
 }
 
-export function estimateCost(model: string, inputTokens: number, outputTokens: number, env?: NodeJS.ProcessEnv): number | null {
+/**
+ * inputTokens is every input token the model read. Of those, `cache.read` came from the prompt cache
+ * (billed at 10% of the input price) and `cache.write` were written to it (125%), as Anthropic bills them.
+ */
+export function estimateCost(model: string, inputTokens: number, outputTokens: number, env?: NodeJS.ProcessEnv, cache: { read?: number; write?: number } = {}): number | null {
   const p = priceFor(model, env);
   if (!p) return null;
-  return Math.round(((inputTokens * p.in + outputTokens * p.out) / 1e6) * 1e6) / 1e6;
+  const read = cache.read ?? 0, write = cache.write ?? 0;
+  const fresh = Math.max(0, inputTokens - read - write);
+  return Math.round(((fresh * p.in + read * p.in * 0.1 + write * p.in * 1.25 + outputTokens * p.out) / 1e6) * 1e6) / 1e6;
 }

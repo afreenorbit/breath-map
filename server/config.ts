@@ -18,6 +18,14 @@ export const config = {
   /** Claude for the coach agent (COACH_PROVIDER=claude). Whisper and "ask the coach" stay on Groq. */
   claudeApiKey: process.env.CLAUDE_API_KEY?.trim() || process.env.ANTHROPIC_API_KEY?.trim() || '',
   claudeModel: process.env.CLAUDE_MODEL?.trim() || 'claude-opus-5-5',
+  /** Prompt caching for the Claude coach (on by default; CLAUDE_CACHE=false to measure without it). */
+  claudeCache: bool(process.env.CLAUDE_CACHE, true),
+  /**
+   * Output token budget per coach model call (Groq and Adaption). Reasoning models think before they call a
+   * tool; at 1200 Sentry showed Adaption's DeepSeek hitting finish_reason "length" with no tool call, round
+   * after round. 4000 leaves room to think and still call the tool.
+   */
+  coachMaxTokens: Number(process.env.COACH_MAX_TOKENS) > 0 ? Number(process.env.COACH_MAX_TOKENS) : 4000,
   /** Adaption's hosted models for the coach agent (COACH_PROVIDER=adaption), OpenAI-compatible chat completions. */
   adaptionApiKey: process.env.ADAPTION_KEY?.trim() || process.env.ADAPTION_API_KEY?.trim() || '',
   adaptionModel: process.env.ADAPTION_MODEL?.trim() || 'deepseek-v4.1-flash-1017',

@@ -47,6 +47,8 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
   const llm = coachLlm(SYSTEM, `Song lyrics:\n${a.lines.map((l) => `${l.index}: ${l.text}`).join('\n')}\n\nPlease coach me.`);
   if (!llm) return ruleCoach(a);
 
+  // Before the span starts: Sentry copies the conversation id onto gen_ai spans when they start.
+  Sentry.setConversationId(sessionId);
   return Sentry.startSpan(
     {
       name: `invoke_agent ${AGENT}`,
@@ -56,22 +58,25 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
         'gen_ai.agent.name': AGENT,
         'gen_ai.system': llm.provider,
         'gen_ai.request.model': llm.model,
+        'gen_ai.conversation.id': sessionId,
         'breath_map.session_id': sessionId,
         'breath_map.lines': a.lines.length,
         'breath_map.phrases': a.phrases.length,
       },
     },
     async (agentSpan) => {
-      Sentry.setConversationId(sessionId);
       const draft: CoachDraft = { marks: [], drills: [], finished: false };
-      let inTok = 0, outTok = 0, toolCalls = 0, rounds = 0, forced = false;
+      let inTok = 0, outTok = 0, cacheRead = 0, cacheWrite = 0, toolCalls = 0, rounds = 0, forced = false, truncated = 0;
       const t0 = performance.now();
       const tools: AgentRun['tools'] = [];
       let fallbackFrom: string | undefined;
       let rejected: string | undefined;
       const run = (outcome: AgentRun['outcome'], error?: string): AgentRun => ({
         latencyMs: Math.round(performance.now() - t0), rounds, model: llm.model, fallbackFrom, tools,
-        inputTokens: inTok, outputTokens: outTok, costUsd: estimateCost(llm.model, inTok, outTok), outcome, error,
+        inputTokens: inTok, outputTokens: outTok,
+        ...(cacheRead ? { cachedInputTokens: cacheRead } : {}), ...(cacheWrite ? { cacheWriteTokens: cacheWrite } : {}),
+        // Only Anthropic publishes its cache prices; other providers' cached tokens are priced as normal input.
+        costUsd: estimateCost(llm.model, inTok, outTok, undefined, llm.provider === 'anthropic' ? { read: cacheRead, write: cacheWrite } : {}), outcome, error,
       });
 
       try {
@@ -100,8 +105,15 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
           }
           inTok += res.inputTokens;
           outTok += res.outputTokens;
+          cacheRead += res.cachedInputTokens ?? 0;
+          cacheWrite += res.cacheWriteTokens ?? 0;
           if (!res.calls.length) {
-            llm.note('Please use the tools, and call finish when you are done.');
+            // A reply cut off at the token limit before any tool call wastes the whole round (seen in Sentry:
+            // finish_reason "length", 1200 output tokens, no text, nine rounds in a row). Say so plainly.
+            if (res.truncated) truncated++;
+            llm.note(res.truncated
+              ? 'Your last reply ran out of room before it called a tool. Think briefly, then call the next tool straight away.'
+              : 'Please use the tools, and call finish when you are done.');
             continue;
           }
           const results = res.calls.map((call) => {
@@ -128,11 +140,14 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
         'gen_ai.usage.input_tokens': inTok,
         'gen_ai.usage.output_tokens': outTok,
         'gen_ai.usage.total_tokens': inTok + outTok,
+        ...(cacheRead ? { 'gen_ai.usage.input_tokens.cached': cacheRead } : {}),
+        ...(cacheWrite ? { 'gen_ai.usage.input_tokens.cache_write': cacheWrite } : {}),
         'breath_map.tool_calls': toolCalls,
         'breath_map.marks': draft.marks.length,
         'breath_map.finished': draft.finished,
         'breath_map.outcome': r.outcome,
         'breath_map.tool_errors': tools.filter((t) => !t.ok).length,
+        'breath_map.truncated_rounds': truncated,
         ...(r.costUsd != null ? { 'breath_map.cost_usd': r.costUsd } : {}),
       });
       const over = checkAgentRun(sessionId, r);
@@ -194,10 +209,10 @@ function executeTool(name: string, rawArgs: string, a: Analysis, draft: CoachDra
 export async function askCoach(sessionId: string, a: Analysis, report: CoachReport | undefined, history: { role: 'user' | 'coach'; text: string }[], question: string): Promise<string> {
   if (!config.groqApiKey) return ruleAnswer(a, report, question);
   const groq = new Groq({ apiKey: config.groqApiKey, baseURL: config.groqBaseUrl });
+  Sentry.setConversationId(sessionId);
   return Sentry.startSpan(
-    { name: `invoke_agent ${AGENT}_chat`, op: 'gen_ai.invoke_agent', attributes: { 'gen_ai.operation.name': 'invoke_agent', 'gen_ai.agent.name': `${AGENT}_chat`, 'gen_ai.request.model': config.groqModel } },
+    { name: `invoke_agent ${AGENT}_chat`, op: 'gen_ai.invoke_agent', attributes: { 'gen_ai.operation.name': 'invoke_agent', 'gen_ai.agent.name': `${AGENT}_chat`, 'gen_ai.system': 'groq', 'gen_ai.request.model': config.groqModel, 'gen_ai.conversation.id': sessionId, 'breath_map.session_id': sessionId } },
     async (span) => {
-      Sentry.setConversationId(sessionId);
       const context = {
         stats: a.stats,
         lines: a.lines.map((l) => l.text),
