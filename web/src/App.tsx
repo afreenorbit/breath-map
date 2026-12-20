@@ -26,7 +26,7 @@ export function App({ initialHash }: { initialHash?: string }) {
   else if (page === 'how') body = <How />;
   else if (page === 'impact') body = <Impact />;
   else if (page === 'progress') body = <Progress />;
-  else if (page === 'practice') body = <Practice />;
+  else if (page === 'practice') body = <Practice mode={id === 'camera' ? 'camera' : 'hiss'} />;
   else if (page === 'privacy') body = <Privacy />;
   else if (page === 'agent') body = <AgentRuns />;
   else if (page === 'training') body = <CoachTraining />;

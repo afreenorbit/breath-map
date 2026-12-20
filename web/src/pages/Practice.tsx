@@ -1,10 +1,40 @@
 import { useEffect, useRef, useState } from 'react';
 import { HissTracker, nextTarget, type HissResult, type HissState } from '../lib/hiss';
+import { BreathGame } from '../components/BreathGame';
+
+/** The two trainers: the hiss (microphone) and Low and slow (camera, read by Presage). */
+function Modes({ mode }: { mode: 'hiss' | 'camera' }) {
+  return (
+    <div className="mode-tabs" role="tablist">
+      <a role="tab" aria-selected={mode === 'hiss'} className={`chip${mode === 'hiss' ? ' on' : ''}`} href="#/practice">Hiss · microphone</a>
+      <a role="tab" aria-selected={mode === 'camera'} className={`chip${mode === 'camera' ? ' on' : ''}`} href="#/practice/camera">Low and slow · camera game</a>
+    </div>
+  );
+}
+
+export function Practice({ mode = 'hiss' }: { mode?: 'hiss' | 'camera' }) {
+  if (mode === 'camera') {
+    return (
+      <div className="page">
+        <header className="page-head">
+          <div className="eyebrow">Breath trainer · camera game, read by Presage</div>
+          <h1>Breathe <em>low and slow</em></h1>
+          <p className="lead">A lantern rises and falls with your breathing, read from the camera by Presage SmartSpectra.
+            Each round is six breaths: a green star when your belly leads the breath, a gold star when you let it out slowly.
+            The same low breath and slow release carry a long sung line.</p>
+          <Modes mode="camera" />
+        </header>
+        <BreathGame />
+      </div>
+    );
+  }
+  return <HissTrainer />;
+}
 
 const KEY = 'breathmap.hiss.v1';
 const load = (): HissResult[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { return []; } };
 
-export function Practice() {
+function HissTrainer() {
   const [history, setHistory] = useState<HissResult[]>(load);
   const [running, setRunning] = useState(false);
   const [state, setState] = useState<HissState>('calibrating');
@@ -61,6 +91,7 @@ export function Practice() {
         <h1>How long can you <em>hiss?</em></h1>
         <p className="lead">Take a low breath into your belly, then let it out on a steady "sss" for as long as you can.
           A long, even hiss is the same control you need for a long sung line. Each time you beat your best, the target moves up 5 seconds.</p>
+        <Modes mode="hiss" />
       </header>
 
       <div className="practice">
