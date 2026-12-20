@@ -43,6 +43,7 @@ p { line-height: 1.6; }
 .shell { max-width: 1180px; margin: 0 auto; padding: 0 24px 64px; }
 .nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
 .brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 22px; font-weight: 800; text-decoration: none; }
+.brand-mark { width: 28px; height: 28px; display: block; filter: drop-shadow(0 0 14px rgba(245, 194, 107, 0.45)); }
 .brand-dot { width: 26px; height: 26px; border-radius: 50%; background: conic-gradient(from 200deg, var(--gold), var(--chest), var(--lilac), var(--belly), var(--gold)); box-shadow: 0 0 24px rgba(245, 194, 107, 0.5); }
 .nav-links { display: flex; gap: 6px; }
 .nav-links a { text-decoration: none; color: var(--muted); padding: 8px 14px; border-radius: 999px; font-weight: 500; font-size: 14px; }

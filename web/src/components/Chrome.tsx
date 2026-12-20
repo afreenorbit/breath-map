@@ -6,7 +6,7 @@ export function Nav({ page }: { page: string }) {
   );
   return (
     <nav className="nav">
-      <a className="brand" href="#/"><span className="brand-dot" /> Breath Map</a>
+      <a className="brand" href="#/"><img className="brand-mark" src="/logo.svg" alt="" width={28} height={28} /> Breath Map</a>
       <div className="nav-links">
         {link('#/how', 'How it works', 'how')}
         {link('#/impact', 'Impact', 'impact')}
