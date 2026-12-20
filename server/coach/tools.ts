@@ -88,6 +88,10 @@ export const TOOL_DEFS = [
 type Args = Record<string, unknown>;
 const int = (x: unknown) => (typeof x === 'number' ? Math.round(x) : Number.parseInt(String(x), 10));
 
+/** Seen in Sentry traces: on a take with no lyrics the model still asked for line 0, and got "Lines are 0..-1". */
+export const NO_LYRICS = 'This take has no lyrics, so there are no lines or words to mark. Coach from get_overview and find_problem_spots, prescribe drills, then call finish.';
+const noLine = (a: Analysis, asked: unknown) => new Error(a.lines.length ? `No line ${asked}. Lines are 0..${a.lines.length - 1}.` : NO_LYRICS);
+
 /** Runs one tool call. Returns a JSON-serialisable result for the model. Throws on bad input. */
 export function runTool(name: string, args: Args, a: Analysis, draft: CoachDraft): unknown {
   switch (name) {
@@ -95,6 +99,7 @@ export function runTool(name: string, args: Args, a: Analysis, draft: CoachDraft
       return {
         stats: a.stats,
         alignment: a.alignment,
+        ...(a.lines.length ? {} : { note: NO_LYRICS }),
         ...(a.heart ? { heart: { startBpm: a.heart.startBpm, endBpm: a.heart.endBpm, meanBpm: a.heart.meanBpm, peakBpm: a.heart.peakBpm, peakAt: a.heart.peakAt, nearRanOutBpm: a.heart.ranOutBpm, elsewhereBpm: a.heart.otherBpm, note: 'Camera heart rate for practice only. Mention nerves only if it clearly settles or climbs; never give medical advice.' } } : {}),
         lines: a.lines.map((l) => {
           const ph = l.phraseIndexes.map((i) => a.phrases[i]);
@@ -112,7 +117,7 @@ export function runTool(name: string, args: Args, a: Analysis, draft: CoachDraft
     case 'get_line_detail': {
       const i = int(args.line);
       const l = a.lines[i];
-      if (!l) throw new Error(`No line ${args.line}. Lines are 0..${a.lines.length - 1}.`);
+      if (!l) throw noLine(a, args.line);
       const s = (l.start ?? 0) - 1.5, e = (l.end ?? 0) + 0.5;
       return {
         line: i,
@@ -127,7 +132,7 @@ export function runTool(name: string, args: Args, a: Analysis, draft: CoachDraft
     case 'place_breath_mark': {
       const line = int(args.line), after = int(args.after_word);
       const l = a.lines[line];
-      if (!l) throw new Error(`No line ${args.line}.`);
+      if (!l) throw noLine(a, args.line);
       if (!(after >= 0 && after <= l.words.length)) throw new Error(`after_word must be 0..${l.words.length} for line ${line}.`);
       const kind = String(args.kind) as MarkKind;
       if (!['kept', 'move', 'add', 'ran_out'].includes(kind)) throw new Error('Bad kind.');
