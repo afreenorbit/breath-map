@@ -45,7 +45,7 @@ cp .env.example .env    # add your PRESAGE_API_KEY
 npm run dev             # http://localhost:5173
 ```
 
-No login needed. The Presage integration is in [`server/presage/live.ts`](https://github.com/afreenorbit/breath-map/blob/main/server/presage/live.ts).
+No login needed. The important code is explained in the next section.
 
 ## How It Responds to Human Signals
 
@@ -85,6 +85,10 @@ I tested it on **eight real singers** (488 seconds of singing). You can only bre
 | Breaths that landed in a silent gap | 58% | **76%** |
 
 The camera sees the body move and the microphone knows when the voice stops, so together they do better. It isn't perfect: three of the singers were clearly harder to read. This test runs on every push to the repo.
+
+**How the two work together:** each time the camera sees the body rise, that breath is placed in the silent gap it passes through. The microphone never adds a breath by itself. If the camera saw no movement, the gap stays empty.
+
+**After the song,** an AI coach gets the breathing numbers and your lyrics, never the video. It marks where to keep a breath, where to breathe instead, and which exercises to practise.
 
 ## Prize Categories
 

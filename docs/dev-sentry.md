@@ -11,7 +11,16 @@ cover_image: https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/
 
 **Breath Map** is a breath coach for singers. You sing to your laptop camera, it reads your breathing from the video, and an **AI coach agent** marks your lyric sheet the way a voice teacher would: keep this breath, breathe here instead, you ran out here.
 
-The agent never guesses from raw data. It works through six tools: get the overview, find problem spots, look at a line, place a breath mark, prescribe a drill, finish.
+The agent never sees the raw data. It has to ask for it through six tools, so every piece of advice can be traced back to a tool call:
+
+| Tool | What it does |
+| --- | --- |
+| `get_overview` | Song totals: phrases, breaths, how often the singer ran out |
+| `find_problem_spots` | Lines where the singer ran out, gasped or breathed from the chest |
+| `get_line_detail` | One line: its words, the air at the start and end, the breath before it |
+| `place_breath_mark` | Puts a mark on the lyric sheet, after checking the line and word exist |
+| `prescribe_drill` | Picks an exercise from a fixed list, so it can't invent one |
+| `finish` | Writes the summary and what to work on next |
 
 - **Harness:** my own tool loop in TypeScript (Node.js), up to 12 rounds per song
 - **Models:** DeepSeek V4.1 Flash (hosted by Adaption), Claude Opus 5.5, or gpt-oss-120b on Groq
@@ -40,13 +49,27 @@ analyze_take
    └─ …
 ```
 
-- **Model calls:** Sentry traces Groq and Claude automatically. Adaption isn't covered, so I write those `gen_ai.chat` spans myself in [`observe.ts`](https://github.com/afreenorbit/breath-map/blob/main/server/observe.ts).
+- **Model calls:** Sentry traces Groq and Claude automatically. Adaption isn't covered, so I write those `gen_ai.chat` spans myself (code below).
 - **Tool calls:** every tool gets a span. If a tool rejects a call, the span turns red and shows the reason.
 - **Conversations:** the coach run and the singer's follow-up questions share one conversation ID.
 - **Budgets:** a run over $0.05 or 15 seconds opens a Sentry issue.
 - **Feedback:** a singer's 👍 / 👎 is attached to the trace that wrote the advice.
 
-No video or audio is ever sent to Sentry.
+This is the core of the span I write by hand. The last line is the one that solved the case:
+
+```ts
+Sentry.startSpan({ name: `chat ${model}`, op: 'gen_ai.chat', attributes }, async (span) => {
+  const reply = read(await callModel());
+  span.setAttributes({
+    'gen_ai.usage.input_tokens': reply.inputTokens,
+    'gen_ai.usage.output_tokens': reply.outputTokens,
+    'gen_ai.response.tool_calls': JSON.stringify(reply.toolCalls),
+    'gen_ai.response.finish_reasons': JSON.stringify([reply.finishReason]),
+  });
+});
+```
+
+No video or audio is ever sent to Sentry. Prompts and replies can be switched off too, leaving only the numbers.
 
 ## What the Traces Showed
 
@@ -70,16 +93,27 @@ The model thinks before it acts, and the thinking alone used up my 1,200-token l
 - When a reply is cut off, the agent now tells the model to think briefly and call the next tool.
 - Each run records how many rounds were cut off, so I'll see it if this comes back.
 
+```ts
+if (!reply.calls.length) {
+  if (reply.truncated) truncated++;   // saved on the agent span
+  llm.note(reply.truncated
+    ? 'Your last reply ran out of room before it called a tool. Think briefly, then call the next tool straight away.'
+    : 'Please use the tools, and call finish when you are done.');
+}
+```
+
 | Same song, DeepSeek | Before | After |
 | --- | --- | --- |
 | Rounds | 12 | **5–6** |
 | Time | 44–54 s | **19–26 s** |
 | Total tokens | 52–62K | **22–28K** |
+| Breath marks placed by the agent | 0–8 | **8–9, plus 3 drills** |
 | Result | gave up or was forced to stop | **finished on its own** |
+| Traces | `eb99a819`, `24e6ac6c` | `e9efe3ca`, `f1cbda83`, `36a8ab17` |
 
 ![After: 26.6 seconds, 22K tokens, and tool calls from the start](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/sentry/06-after-fix-agent-span.jpg)
 
-Half the time and less than half the tokens. The cost was under $0.01 a run either way, so cost alone would never have revealed this bug.
+Half the time and less than half the tokens. With room to think, the model also began calling several tools at once: five `get_line_detail` calls in one round. The cost was under $0.01 a run either way, so cost alone would never have revealed this bug.
 
 ## Traces and Screenshots
 
@@ -97,6 +131,12 @@ Half the time and less than half the tokens. The cost was under $0.01 a run eith
 
 ## Bonus
 
+### Conversations show the whole coaching session
+
+The coach's run and the singer's later questions sit in one place, so I can read a session from start to finish:
+
+![A conversation: the singer asks what to practise first and the coach answers](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/sentry/10-conversation-follow-ups.jpg)
+
 ### Conversations led me to a broken tool call
 
 One conversation stood out with **5 errors**:
@@ -107,7 +147,7 @@ That song had no lyrics, but the agent still asked for line 0. The tool's answer
 
 ![The broken tool call and its confusing error](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/sentry/07-broken-tool-call.jpg)
 
-Now the first tool tells the agent when there are no lyrics, and to go straight to drills. Next run: **0 errors in 3 rounds**.
+The cause was my prompt: it said to coach line by line, but this song (trace `1413f517`) had no lines. Now the first tool tells the agent when there are no lyrics, and to go straight to drills. Next run (`f28f5166`): **0 errors in 3 rounds**.
 
 ### Wasted tokens: a 37% cheaper Claude run
 
@@ -115,12 +155,12 @@ With Claude, most of the cost was sending the same instructions again every roun
 
 ![1,799 of 1,803 input tokens read from the cache](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/sentry/13-claude-cache-read.jpg)
 
-| Claude, same song | Cost per run |
-| --- | --- |
-| No cache | $0.052–0.054 (over budget) |
-| First run, filling the cache | $0.059 |
-| Cache in use | **$0.033 (−37%)** |
+| Claude, same song | Input tokens from cache | Cost per run | Trace |
+| --- | --- | --- | --- |
+| No cache | none | $0.052–0.054 (over budget) | `2820f638`, `1f348002` |
+| First run, filling the cache | 0 | $0.059 | `0123a644` |
+| Cache in use | 4,887 of 4,893 | **$0.033 (−37%)** | `14e7a5c2` |
+
+The first run costs slightly more because writing to the cache costs extra. Every run after that, while the cache is warm, is cheaper.
 
 **What I learned:** "the agent is slow" told me nothing. One field on one span, `finish_reasons: length`, told me everything.
-
-More trace IDs and details are in the [full write-up](https://github.com/afreenorbit/breath-map/blob/main/docs/sentry-tracing.md).
