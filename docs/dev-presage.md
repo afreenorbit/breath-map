@@ -1,109 +1,112 @@
 ---
-title: "Breath Map: a webcam breath coach for singers, built on Presage SmartSpectra"
+title: "Breath Map: your webcam can see when a singer runs out of air"
 published: false
-tags: presagechallenge, devchallenge, webdev, ai
-cover_image: https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/devpost/live.jpg
+tags: devchallenge, presagechallenge, webdev, ai
+cover_image: https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/media/presage-cut-poster.jpg
 ---
 
-*This is a submission for the [Presage SmartSpectra Challenge](https://dev.to/challenges/presage-2026-12-09).*
+*This is a submission for the [Presage SmartSpectra SDK Challenge: Round Two](https://dev.to/challenges/presage-2026-12-09)*
 
 ## What I Built
 
-Breath is the part of singing nobody can see. A voice teacher watches your chest and belly and hears where you ran out
-of air. Most singers practise alone.
+A voice teacher watches your chest and belly and tells you where to breathe. Most singers practise alone, with nobody watching.
 
-**Breath Map** gives them that teacher's eyes with nothing but a laptop camera:
+**Breath Map** is a breath coach that needs only a laptop camera. Presage SmartSpectra reads your chest and belly breathing from the video, and Breath Map uses it in three ways:
 
-- **Sing** to your camera. Presage SmartSpectra reads your **chest and belly breathing** from the video. Breath Map tells
-  you where you ran out of air, which breaths were shallow chest breaths, and pencils **breath marks onto your lyrics**.
-- **Live coaching** while you sing: "Breathe at the next comma" when your air is running low mid-phrase, "Let the belly
-  lead" after a chest breath.
-- **Low and slow**, a breathing game played with the camera alone: a lantern rises with your breath, and you earn stars
-  for breathing low and breathing out slowly.
+- **Live coaching:** it warns you while you sing, when your air is running low.
+- **A breath map of your song:** it shows where you ran out, and an AI coach marks better places to breathe on your lyrics.
+- **Low and slow:** a breathing game you play with your body, no singing needed.
 
-It's a practice tool, not a medical device. Breathing readings are estimates from video.
+*It's a singing practice tool, not a medical device. Breathing readings are estimates from video.*
 
 ## Demo
 
-{% embed https://youtu.be/oX5RFsy_nxg %}
+{% embed https://youtu.be/TZ01ZnQXSE8 %}
 
-The Presage cut (1:30): [watch it on GitHub](https://github.com/afreenorbit/breath-map/blob/main/docs/media/presage-cut.mp4).
+**A live take:** Presage's chest (orange) and belly (green) signals, moving as the singer breathes.
 
-<!-- TODO: upload docs/media/presage-cut.mp4 to YouTube and swap the embed above for it -->
+![Live take with the camera view, chest and belly breathing signals and breaths per minute](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/presage/live-traces.jpg)
+
+**The report:** 10 breaths, 72% from the belly, and the 2 phrases where the air ran out in red.
+
+![Report with breath count, belly share and the air left through the song](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/devpost/report.jpg)
+
+*The singer in these screenshots is from the public [URSing dataset](https://doi.org/10.5281/zenodo.6404999) (CC BY 4.0), played through the app as the webcam.*
 
 ## Code
 
-{% github afreenorbit/breath-map %}
+{% github afreenorbit/breath-map no-readme %}
 
-Setup is in the README: `npm install`, put `PRESAGE_API_KEY` in `.env`, then `npm run dev`. The Presage bridge is in
-[`server/index.ts`](https://github.com/afreenorbit/breath-map/blob/main/server/index.ts), the live coach in
-[`web/src/lib/liveCoach.ts`](https://github.com/afreenorbit/breath-map/blob/main/web/src/lib/liveCoach.ts) and the game in
-[`web/src/lib/breathGame.ts`](https://github.com/afreenorbit/breath-map/blob/main/web/src/lib/breathGame.ts).
+**Setup** (Node 20+; Windows x64, Linux, or an Apple Silicon Mac):
+
+```bash
+npm install
+cp .env.example .env    # add your PRESAGE_API_KEY
+npm run dev             # http://localhost:5173
+```
+
+No login needed. The Presage integration is in [`server/presage/live.ts`](https://github.com/afreenorbit/breath-map/blob/main/server/presage/live.ts).
 
 ## How It Responds to Human Signals
 
-The browser sends camera frames at 24 fps over a WebSocket to the local server, which feeds them to the
-SmartSpectra Node SDK (`sendFrame`). Presage sends back two breathing traces, the **upper (chest)** and **lower
-(belly)**, plus a breathing rate and readiness hints (no face, chest out of frame, too dark).
+**Live signals used:** chest breathing, belly breathing and breathing rate, plus Presage's camera hints ("too dark", "step back").
 
-**During a take, four times a second**, Breath Map:
+The browser sends 24 camera frames a second to a local server, which passes them to the SmartSpectra Node SDK. The breathing signals come straight back to the screen:
 
-1. combines the two traces and finds each inhale (hysteresis on a 30 s window, so a quiet singer and a big breather
-   both work);
-2. measures each breath's **belly share**, how much of the rise came from the belly;
-3. estimates the **air left** in the current breath while the microphone says you're singing;
-4. shows one cue at a time, held long enough to read:
+```ts
+const sdk = new SmartSpectraSDK({ apiKey, requestedMetrics, enableTelemetry });
+sdk.on('metrics', (buf) => {
+  const d = readBreathing(messages, buf);   // chest, belly and breathing rate
+  chest.push(...d.chest);
+  belly.push(...d.belly);
+});
+sdk.useCustomInput(FrameTransform.kNone);
+sdk.start();
+// for every webcam frame:
+sdk.sendFrame(rgba, width, height, stride, format, timestamp);
+```
 
-| Cue | When |
+Four times a second, Breath Map finds your last breath, checks how much of it came from the belly, estimates the air you have left, and shows one short cue:
+
+| What it sees | What you see |
 | --- | --- |
-| **Breathe at the next comma** | you're mid-phrase, more than 2 s in, with under 20% of the breath left |
-| **Let the belly lead** | your last breath was mostly chest (under 40% belly) |
-| **Nice low breath** | the belly led (55% or more) |
-| **Long phrase** | you've been singing 9 s without a breath |
+| Under 20% of your air left, mid-phrase | "Air is running low. Breathe at the next comma or line end." |
+| A shallow chest breath | "That breath was high in the chest. Let the belly drop out on the next one." |
+| A deep belly breath | "Good low breath. The belly led it." |
+| 9 seconds of singing without a breath | "Long phrase. Keep the ribs wide and let the air out slowly." |
 
-Your breaths line up as beads coloured by belly share, next to an air gauge and a streak of good breaths.
+### Does it work?
 
-**After the take**, the microphone sharpens the camera's timing: a singer can only breathe in while silent, so each camera
-rise is placed in the silent gap it passes through. Checked against eight singers' isolated vocal tracks (URSing
-dataset, 488 s of singing, 108 silent gaps), camera plus microphone puts a breath in **79% of the gaps**, and **76% of
-its breaths land in a gap** (camera alone: 51% and 58%; a control with shifted windows: 57%). CI scores this on every
-push. Then an AI coach agent reads the numbers and writes the breath marks.
+I tested it on **eight real singers** (488 seconds of singing). You can only breathe in while you're not singing, so I compared the breaths it found with the silent gaps in each singer's voice:
 
-**Low and slow** uses the same signal with no microphone. The lantern rises and falls with your combined breathing, glows
-green when the belly leads and orange from the chest. Each breath earns a ⭐ for breathing low (belly share ≥ 55%) and
-a ⭐ for breathing out slowly (at least 3 s and 1.5× as long as the breath in). Six breaths make a round. Presage's
-readiness hints, and the game's own tips ("Sit back so your chest and belly are in view"), say what to fix.
+| | Camera only | Camera + microphone |
+| --- | --- | --- |
+| Silent gaps where it found a breath | 51% | **79%** |
+| Breaths that landed in a silent gap | 58% | **76%** |
+
+The camera sees the body move and the microphone knows when the voice stops, so together they do better. It isn't perfect: three of the singers were clearly harder to read. This test runs on every push to the repo.
 
 ## Prize Categories
 
-- **Best Overall**
-- **Best Game**: *Low and slow*, a breathing game driven entirely by Presage's chest and belly traces.
-- **Best Accessibility / Wellbeing**: breath coaching that used to need a teacher in the room, with only a webcam. No
-  straps, no sensors, no account.
+**Best Game or Interactive Experience.** In *Low and slow*, your breathing is the controller. A lantern rises as you breathe in and sinks as you breathe out, glowing green when the belly leads and orange when the chest does. Each breath can earn two stars: one for breathing low, one for breathing out slowly. Six breaths make a round, and you play to beat your best score.
+
+![Low and slow: the lantern, the stars for each breath and the camera view](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/presage/low-and-slow.jpg)
+
+**Best Accessibility or Wellbeing Use.** This is for singers who can't get to a teacher, or can't afford one. There are no straps or sensors to buy. Cues are short and in plain words, camera problems come with a simple fix ("Too dark. Face a window"), and nothing is measured until you agree.
 
 ## Consent and Data Handling
 
-Breath Map runs on your own computer. Before the camera turns on, you tick a consent box that says what will be measured.
-The game asks again, because it's a separate mode. This is the same table the app shows on its **Consent and data** page:
+**Consent:** the camera turns on only after you tick a box that says what will be measured. The game asks separately. You always see your own preview, and the camera stops when you press Stop. Breath Map is not for watching anyone else.
 
-| What | Where it goes | How long it's kept |
+| Data | Where it goes | How long it's kept |
 | --- | --- | --- |
-| Camera video | The Breath Map server on your computer, which passes frames to the Presage SDK running inside it | **Not saved.** Only breathing numbers are kept. |
-| What the Presage SDK sends | Presage's servers over HTTPS, signed with your API key. We measured a 40 s video: one HTTPS connection, about **2 KB sent per frame** against 690 KB for a raw frame, so whole frames are not uploaded. Presage's docs don't list what that data contains. | Per Presage's terms and privacy policy |
-| Presage SDK telemetry | **Off** in Breath Map (`PRESAGE_TELEMETRY=false`; the SDK's own default is on). If turned on: session summaries and device readiness reports, no frames or breathing values. | Presage says these reports have no automatic expiry |
-| Heart rate | Only if `PRESAGE_PULSE=true` (off by default). Shown for practice, never as a medical reading. | In the session file until you delete it |
-| Live coach cues | Worked out in your browser; only a count of each cue goes to the server | Until you delete the session |
-| Low and slow game | Camera only, no microphone. The server saves nothing. | Best score in your browser until you clear it |
-| Microphone loudness / audio | The local server. If word timing is on, audio also goes to Groq Whisper (off with `TRANSCRIBE_AUDIO=false`). | Until you delete the session |
-| Lyrics and breath numbers (AI coach) | One AI service, chosen by whoever runs it: **Groq**, **Anthropic Claude**, **Adaption**, or a coach model on your own computer (nothing leaves the machine). **Never video or audio.** | Until you delete the session; each service keeps requests under its own terms |
-| Traces | **Sentry**, only if a DSN is set: prompts, replies, tool calls, token counts, camera pipeline counts. Never video or audio. | Per the Sentry project's settings |
+| Camera video | The Breath Map server on your own computer, and the Presage SDK running inside it | Live video is never saved |
+| What the Presage SDK sends | Presage's servers, over HTTPS. I measured about 2 KB per frame, against 690 KB for a raw frame, so whole frames aren't uploaded. Presage's docs don't say exactly what it contains | Under Presage's terms |
+| SDK telemetry | **Turned off** (the SDK's default is on) | Nothing sent |
+| Heart rate | Off by default | If turned on, until you delete the session |
+| Audio | Your computer. If word timing is on, also Groq's Whisper service (can be turned off) | Until you delete the session |
+| Breathing numbers and lyrics | One AI coach, optional: Groq, Claude, Adaption, or a model on your own computer. **Never video or audio** | Until you delete the session; the AI service follows its own terms |
+| AI coach logs | Sentry, only if you add a key. Never video or audio | Under your Sentry settings |
+| Game | Nothing is saved except your best score, in your browser | Until you clear it |
 
-- **Delete:** every report has a Delete button that removes the session file and its audio. Sessions are plain files in
-  `data/`.
-- **No accounts, no analytics, no ads.** Nothing is shared with anyone else.
-- **Only you, only on purpose:** the camera runs only while you're singing or playing, with a visible preview. Breath Map
-  isn't built to watch anyone without them knowing.
-
-![Presage developer portal: the API key Breath Map signs its SDK sessions with](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/presage/portal-dashboard.jpg)
-
-<!-- Optional Agent Session embed: before publishing, check the transcript for keys and personal details. -->
+**Deletion:** every report has a Delete button that removes the session and its audio. There are no accounts, ads or analytics, and nothing is shared beyond the services above.
