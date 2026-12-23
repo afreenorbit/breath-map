@@ -1,6 +1,6 @@
 {
  "voice": "hannah",
- "edgeVoice": "en-US-EmmaMultilingualNeural",
+ "edgeVoice": "en-US-EmmaNeural",
  "scenes": [
   {
    "id": "problem",
@@ -55,6 +55,34 @@
      "id": "p07",
      "text": "No straps. No sensors. A few lines of code, and we get two live breathing traces.",
      "cap": "No straps. No sensors. *A few lines of code*, two live breathing traces."
+    },
+    {
+     "id": "p21",
+     "text": "And on our Presage dashboard, fifty-seven of a hundred free credits had already gone into measuring.",
+     "cap": "*Our Presage dashboard:* 57 of 100 free credits already used on measuring.",
+     "pre": 0.15
+    }
+   ]
+  },
+  {
+   "id": "me",
+   "tail": 0.5,
+   "lines": [
+    {
+     "id": "p18",
+     "text": "Here it is live, on my own webcam. No singing, just breathing.",
+     "cap": "Live, on *my own webcam.* No singing, just breathing.",
+     "pre": 0.2
+    },
+    {
+     "id": "p19",
+     "text": "I breathe in, and the lantern rises. I breathe out, and it sinks. Green means my belly is leading.",
+     "cap": "Breathe in, *the lantern rises.* Breathe out, *it sinks.* Green: the belly leads."
+    },
+    {
+     "id": "p20",
+     "text": "Every breath is counted and scored, as it happens.",
+     "cap": "Every breath is *counted and scored*, as it happens."
     }
    ]
   },
@@ -117,15 +145,10 @@
    "tail": 0.4,
    "lines": [
     {
-     "id": "p12",
-     "text": "No song? The same signal powers a breathing game.",
-     "cap": "No song? The same signal powers *a breathing game.*"
-    },
-    {
      "id": "p13",
      "text": "And after every take, you get breath marks on your lyrics, and drills for what went wrong.",
      "cap": "After every take: *breath marks on your lyrics*, and drills for what went wrong.",
-     "pre": 1.2
+     "pre": 0.3
     }
    ]
   },

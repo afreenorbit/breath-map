@@ -1,6 +1,6 @@
 {
  "voice": "troy",
- "edgeVoice": "en-US-AndrewMultilingualNeural",
+ "edgeVoice": "en-US-AndrewNeural",
  "scenes": [
   {
    "id": "intro",
@@ -16,6 +16,11 @@
      "id": "s02",
      "text": "You sing to your laptop camera, and it watches how you breathe.",
      "cap": "You sing to your laptop camera, and it *watches how you breathe.*"
+    },
+    {
+     "id": "s25",
+     "text": "Here it is reading mine. I breathe in, and the light rises. I breathe out, and it sinks.",
+     "cap": "Here it's *reading mine.* Breathe in, the light rises. Breathe out, it sinks."
     },
     {
      "id": "s03",
@@ -93,6 +98,51 @@
      "id": "s11",
      "text": "We gave it more room, and told it to act. Twelve rounds became five. Fifty-four seconds became twenty-six. And it finished, every time.",
      "cap": "More room, and a nudge to act: *12 rounds → 5, 54 s → 26 s.* It finished every time."
+    }
+   ]
+  },
+  {
+   "id": "demo",
+   "tail": 0.5,
+   "lines": [
+    {
+     "id": "s19",
+     "text": "Here's the agent running for real, on a sample song. One click, and it starts calling its tools.",
+     "cap": "Here's the agent *running for real*, on a sample song.",
+     "pre": 0.2
+    },
+    {
+     "id": "s20",
+     "text": "Twenty-five seconds later, the lyrics are marked, and the advice is written.",
+     "cap": "25 seconds later: *the lyrics are marked*, and the advice is written."
+    },
+    {
+     "id": "s21",
+     "text": "And here's that same run in Sentry: six model calls, twenty-one tool calls, and what each one cost.",
+     "cap": "*The same run in Sentry*: 6 model calls, 21 tool calls, and what each one cost.",
+     "pre": 0.2
+    }
+   ]
+  },
+  {
+   "id": "alert",
+   "tail": 0.6,
+   "lines": [
+    {
+     "id": "s22",
+     "text": "If that bug ever comes back, we'll know. Any reply that gets cut off now opens its own Sentry issue.",
+     "cap": "Any reply that gets cut off now *opens its own Sentry issue.*"
+    },
+    {
+     "id": "s23",
+     "text": "It caught one the same day: four thousand tokens, and a breath mark with its note missing.",
+     "cap": "It caught one the same day: *4,000 tokens, and a breath mark with no note.*",
+     "pre": 0.2
+    },
+    {
+     "id": "s24",
+     "text": "It's not fully gone. But now, we get told.",
+     "cap": "It's not fully gone. But now, *we get told.*"
     }
    ]
   },

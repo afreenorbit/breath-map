@@ -19,7 +19,7 @@ const at = (sc: TScene, id: string, k = 0) => sc.lines[id].rel + Math.round(sc.l
 
 // ---------------------------------------------------------------- 1 · what Breath Map is
 const Intro: React.FC<P> = ({ sc }) => {
-  const s2 = at(sc, 's02'), s3 = at(sc, 's03');
+  const s2 = at(sc, 's02'), me = at(sc, 's25') - 4, s3 = at(sc, 's03');
   return (
     <AbsoluteFill>
       <Shot from={0} to={s2 + 4} fadeIn={0}>
@@ -27,7 +27,13 @@ const Intro: React.FC<P> = ({ sc }) => {
           <div style={{ marginTop: -90 }}><Logo at={4} size={150} tagline="A breathing coach for singers" tagAt={26} /></div>
         </AbsoluteFill>
       </Shot>
-      <Shot from={s2 - 4} to={s3 + 6}><LiveRig t0={14} x={170} y={150} /></Shot>
+      <Shot from={s2 - 4} to={me + 6}><LiveRig t0={14} x={170} y={150} /></Shot>
+      {/* the maker's own round of the breathing game: a screen recording in real time, face blurred */}
+      <Shot from={me} to={s3 + 6}>
+        <Screen src="rec/own-game-crop.mp4" video={{ startFrom: 3 * FPS }} w={1140} h={436} glow={C.belly} cy={480}
+          keys={[{ f: 0, x: 570, y: 218, z: 1.42, rx: 5, ry: -6 }, { f: 30, x: 570, y: 218, z: 1.55, rx: 0, ry: 0 }, { f: s3 - me, x: 570, y: 218, z: 1.6, rx: 0, ry: 0 }]} />
+        <div style={{ position: 'absolute', right: 70, top: 64, ...mono, fontSize: 18, color: C.muted }}>real screen recording, real time · face blurred for privacy</div>
+      </Shot>
       <Shot from={s3 - 6} to={sc.dur}>
         <AbsoluteFill>
           <div style={{ position: 'absolute', left: 150, top: 200 }}>
@@ -292,6 +298,76 @@ const Fix: React.FC<P> = ({ sc }) => {
   );
 };
 
+// ---------------------------------------------------------------- 6b · the agent running: a real run in the app (rec/agent.mp4), then its trace
+// The tool calls of that run, in order, from its run record (trace 6a27a602).
+const RAN: [string, number, string][] = [['get_overview', 1, C.gold], ['find_problem_spots', 1, C.chest], ['get_line_detail', 8, C.lilac], ['place_breath_mark', 7, C.belly], ['prescribe_drill', 3, C.gold], ['finish', 1, C.text]];
+const RUN_SEC = 25.5, REPORT_T = 26.1; // seconds the agent took; when its report appears in the recording
+const Demo: React.FC<P> = ({ sc }) => {
+  const f = useCurrentFrame();
+  const b = at(sc, 's20') - 6, c = at(sc, 's21') - 6;
+  const run = interpolate(f, [16, b - 4], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  return (
+    <AbsoluteFill>
+      <Kicker text="THE AGENT, RUNNING · REAL APP, REAL MODEL" at={2} color={C.belly} />
+      <Shot from={0} to={b + 8} fadeIn={0}>
+        <Screen src="rec/agent.mp4" video={{ startFrom: 15 }} w={1920} h={1080} glow={C.gold} cy={470}
+          keys={[{ f: 0, x: 960, y: 420, z: 0.8, rx: 5, ry: -7 }, { f: b, x: 1160, y: 430, z: 0.86, rx: 2, ry: -3 }]}>
+          <Ring x={882} y={464} w={156} h={46} at={10} color={C.gold} r={26} />
+        </Screen>
+        <Panel style={{ position: 'absolute', right: 110, top: 190, width: 600, padding: '30px 36px', background: 'rgba(22,16,36,0.97)', opacity: ease(f, 12, 24) }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <Label text="agent at work" color={C.faint} />
+            <span style={{ fontFamily: F.display, fontSize: 58, color: C.text, fontVariantNumeric: 'tabular-nums' }}>{(run * RUN_SEC).toFixed(1)} s</span>
+          </div>
+          {RAN.map(([name, n, col], i) => {
+            const done = Math.max(0, Math.min(n, Math.round(run * 21 - RAN.slice(0, i).reduce((a, x) => a + x[1], 0))));
+            return (
+              <div key={name} style={{ display: 'flex', justifyContent: 'space-between', padding: '11px 0', borderTop: '1px solid rgba(255,255,255,0.08)', ...mono, fontSize: 25, color: done ? C.text : C.faint, opacity: done ? 1 : 0.5 }}>
+                <span><span style={{ color: col }}>●</span> {name}</span><span style={{ color: col }}>{done ? `× ${done}` : ''}</span>
+              </div>
+            );
+          })}
+          <div style={{ ...mono, fontSize: 17, color: C.faint, marginTop: 14 }}>wait sped up · tool order from the run's trace</div>
+        </Panel>
+      </Shot>
+      <Shot from={b} to={c + 8}>
+        <Screen src="rec/agent.mp4" video={{ startFrom: Math.round(REPORT_T * FPS) + 4 }} w={1920} h={1080} glow={C.gold} cy={470}
+          keys={[{ f: 0, x: 960, y: 540, z: 0.82, rx: 5, ry: 5 }, { f: c - b, x: 960, y: 430, z: 1.12, rx: 1, ry: 1 }]} />
+      </Shot>
+      <Shot from={c} to={sc.dur}>
+        <Screen src="sentry/16-agent-activity.jpg" w={W} h={H} glow={C.lilac} cy={470}
+          keys={[{ f: 0, x: 711, y: 330, z: 1.12, rx: 6, ry: -6 }, { f: sc.dur - c, x: 520, y: 350, z: 1.5, rx: 1, ry: -2 }]}>
+          <Ring x={100} y={234} w={286} h={20} at={14} color={C.gold} />
+        </Screen>
+      </Shot>
+    </AbsoluteFill>
+  );
+};
+
+// ---------------------------------------------------------------- 6c · the alert: a cut-off reply opens its own issue
+const Alert: React.FC<P> = ({ sc }) => {
+  const b = at(sc, 's23') - 6;
+  return (
+    <AbsoluteFill>
+      <Kicker text="IF IT COMES BACK · WE GET TOLD" at={2} color={C.red} />
+      <Shot from={0} to={b + 8} fadeIn={0}>
+        <Screen src="sentry/14-cut-off-issue.jpg" w={W} h={H} glow={C.red} cy={450}
+          keys={[{ f: 0, x: 711, y: 260, z: 1.15, rx: 6, ry: 6 }, { f: b, x: 520, y: 215, z: 1.6, rx: 2, ry: 2 }]}>
+          <Ring x={96} y={160} w={1300} h={70} at={at(sc, 's22', 0.5)} color={C.red} />
+        </Screen>
+      </Shot>
+      <Shot from={b} to={sc.dur}>
+        <Screen src="sentry/15-cut-off-reply.jpg" w={W} h={H} glow={C.red} cy={450}
+          keys={[{ f: 0, x: 711, y: 380, z: 1.15, rx: 5, ry: -5 }, { f: at(sc, 's23', 1) - b, x: 620, y: 425, z: 1.55, rx: 1, ry: -1 }]}>
+          <Ring x={892} y={426} w={188} h={22} at={at(sc, 's23', 0.35) - b} color={C.red} />
+          <Ring x={150} y={477} w={345} h={24} at={at(sc, 's23', 0.68) - b} color={C.gold} />
+        </Screen>
+        <div style={{ position: 'absolute', right: 60, top: 110 }}><Stamp text="2 of 8 test runs" at={at(sc, 's24') - b} size={46} rot={4} color={C.gold} /></div>
+      </Shot>
+    </AbsoluteFill>
+  );
+};
+
 // ---------------------------------------------------------------- 7 · more it found: a broken tool, wasted tokens
 const More: React.FC<P> = ({ sc }) => {
   const f = useCurrentFrame();
@@ -417,7 +493,7 @@ const Impact: React.FC<P> = ({ sc }) => {
             })}
           </div>
           <div style={{ position: 'absolute', left: 0, right: 0, top: 580, display: 'flex', justifyContent: 'center', gap: 50, ...mono, fontSize: 26, color: C.muted, opacity: ease(f - s18, 70, 84) }}>
-            <span>floors: <b style={{ color: C.text }}>75%</b> of gaps found</span><span><b style={{ color: C.text }}>80%</b> of breaths in a gap</span><span><b style={{ color: C.text }}>+10 pts</b> over the control</span>
+            <span>floors: <b style={{ color: C.text }}>75%</b> of gaps found</span><span><b style={{ color: C.text }}>72%</b> of breaths in a gap</span><span><b style={{ color: C.text }}>+10 pts</b> over the control</span>
           </div>
           <div style={{ position: 'absolute', left: 0, right: 0, top: 660, textAlign: 'center', ...mono, fontSize: 20, color: C.faint, opacity: ease(f - s18, 76, 90) }}>.github/workflows/quality.yml · npm run quality</div>
         </AbsoluteFill>
@@ -461,15 +537,18 @@ const OutroFoot: React.FC = () => {
 };
 
 // ---------------------------------------------------------------- audio
-const SCENES: Record<string, React.FC<P>> = { intro: Intro, agent: Agent, problem: Problem, sentry: SentryScene, found: Found, fix: Fix, more: More, feedback: Feedback, impact: Impact, outro: Outro };
+const SCENES: Record<string, React.FC<P>> = { intro: Intro, agent: Agent, problem: Problem, sentry: SentryScene, found: Found, fix: Fix, demo: Demo, alert: Alert, more: More, feedback: Feedback, impact: Impact, outro: Outro };
 const S = TL.byId;
 const A = (scene: string, id: string, k = 0) => S[scene].from + at(S[scene], id, k);
 // Music: Excavation's big rise (40.22 s into the track) lands on "So we added Sentry".
 const RISE = 40.22;
 export const MUSIC_FROM = Math.round((RISE - S.sentry.from / FPS) * FPS); // frames into the track at video frame 0
+// The track is shorter than the video: at 73 s it steps back one matching phrase (9.404 s), so its own ending lands on the outro.
+const LOOP_AT = 73 * FPS - MUSIC_FROM, LOOP_TO = Math.round((73 - 9.404) * FPS), LOOP_X = 10;
 const SFX: { at: number; src: string; v: number; dur?: number }[] = [
   { at: S.intro.from + 4, src: 'sparkle', v: 0.16, dur: 60 },
   { at: A('intro', 's02') - 4, src: 'swoosh-slow', v: 0.2 },
+  { at: A('intro', 's25') - 4, src: 'swoosh-slow', v: 0.2 },
   { at: A('intro', 's03') - 6, src: 'swoosh-slow', v: 0.2 },
   ...[30, 44, 58, 72].map((d) => ({ at: A('intro', 's03') - 6 + d, src: 'pencil-write-short', v: 0.28, dur: 22 })),
   { at: S.agent.from, src: 'transition-tech', v: 0.2 },
@@ -487,6 +566,15 @@ const SFX: { at: number; src: string; v: number; dur?: number }[] = [
   { at: S.fix.from, src: 'swoosh-quick', v: 0.2 },
   ...[0.36, 0.56, 0.8].map((k) => ({ at: A('fix', 's11', k), src: 'switch-tap', v: 0.22, dur: 12 })),
   { at: A('fix', 's11', 0.8) + 14, src: 'sparkle-touch', v: 0.22, dur: 40 },
+  { at: S.demo.from, src: 'transition-tech', v: 0.2 },
+  { at: S.demo.from + 12, src: 'switch-click-quick', v: 0.24, dur: 10 },
+  { at: A('demo', 's20') - 6, src: 'sparkle-touch', v: 0.24, dur: 40 },
+  { at: A('demo', 's20') + 30, src: 'pencil-write-short', v: 0.24, dur: 22 },
+  { at: A('demo', 's21') - 6, src: 'swoosh-slow', v: 0.2 },
+  { at: S.alert.from, src: 'swoosh-quick', v: 0.2 },
+  { at: A('alert', 's22', 0.5) - 5, src: 'hit-fast-exciting', v: 0.28, dur: 36 },
+  { at: A('alert', 's23') - 6, src: 'swoosh-slow', v: 0.2 },
+  { at: A('alert', 's24'), src: 'paper-staple', v: 0.26, dur: 20 },
   { at: S.more.from, src: 'whoosh-fast', v: 0.2 },
   { at: A('more', 's12', 0.35), src: 'swoosh-slow', v: 0.2 },
   { at: A('more', 's12', 0.86) - 5, src: 'sparkle-touch', v: 0.24, dur: 40 },
@@ -527,13 +615,20 @@ export const SentryCut: React.FC<{ bgm: boolean }> = ({ bgm }) => {
       {TL.lines.map((l) => <Sequence key={l.id} from={l.from} durationInFrames={l.dur + 10} name={`vo ${l.id}`}><Audio src={staticFile(`vo3/sentry/${l.id}.mp3`)} /></Sequence>)}
       {SFX.map((s, i) => <Sequence key={i} from={Math.max(0, s.at)} durationInFrames={s.dur ?? 45} name={`sfx ${s.src}`}><Audio src={staticFile(`sfx/${s.src}.mp3`)} volume={s.v} /></Sequence>)}
       {bgm && (
-        <Sequence from={lead} name="music">
-          <Audio src={staticFile('music/excavation.mp3')} startFrom={Math.max(0, MUSIC_FROM)} volume={(fr) => {
-            const f = fr + lead;
-            const edge = interpolate(f, [0, 24, TL.total - 75, TL.total], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-            return edge * (voOn(f) ? 0.24 : 0.52);
-          }} />
-        </Sequence>
+        <>
+          <Sequence from={lead} durationInFrames={LOOP_AT + LOOP_X - lead} name="music">
+            <Audio src={staticFile('music/excavation.mp3')} startFrom={Math.max(0, MUSIC_FROM)} volume={(fr) => {
+              const f = fr + lead;
+              return interpolate(f, [0, 24, LOOP_AT, LOOP_AT + LOOP_X], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) * (voOn(f) ? 0.24 : 0.52);
+            }} />
+          </Sequence>
+          <Sequence from={LOOP_AT} name="music, second part">
+            <Audio src={staticFile('music/excavation.mp3')} startFrom={LOOP_TO} volume={(fr) => {
+              const f = fr + LOOP_AT;
+              return interpolate(f, [LOOP_AT, LOOP_AT + LOOP_X, TL.total - 75, TL.total], [0, 1, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) * (voOn(f) ? 0.24 : 0.52);
+            }} />
+          </Sequence>
+        </>
       )}
     </AbsoluteFill>
   );

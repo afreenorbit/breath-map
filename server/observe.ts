@@ -2,6 +2,7 @@
  * Sentry beyond tracing:
  *   - coach feedback: the singer's thumbs up/down becomes Sentry user feedback on the coach run's own trace
  *   - budgets: a coach run over its cost or time budget raises a Sentry issue (alerts fire on new issues)
+ *   - cut-off replies: a model reply that hits its token limit raises its own Sentry issue
  *   - metrics: the camera pipeline (frames, stalls, readiness, coverage, breaths) and the agent (cost, latency)
  * Everything is a no-op without SENTRY_DSN.
  */
@@ -10,7 +11,7 @@ import type { Analysis, AgentRun, CoachReport, LiveReading } from '../shared/typ
 
 const num = (v: string | undefined, d: number) => (v && Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : d);
 /** Per-run limits for the coach agent. Over either one, Sentry gets a warning issue for that run. */
-export const agentBudget = () => ({ usd: num(process.env.AGENT_BUDGET_USD, 0.05), ms: num(process.env.AGENT_BUDGET_MS, 15_000) });
+export const agentBudget = () => ({ usd: num(process.env.AGENT_BUDGET_USD, 0.05), ms: num(process.env.AGENT_BUDGET_MS, 30_000) });
 
 /** Prompt and reply text go on AI spans unless SENTRY_RECORD_AI_IO is off (same switch as server/instrument.ts). */
 export const recordAiIo = () => !['0', 'false', 'no', 'off'].includes((process.env.SENTRY_RECORD_AI_IO ?? 'true').toLowerCase());
@@ -118,6 +119,25 @@ export function checkAgentRun(sessionId: string, run: AgentRun): string[] {
     Sentry.captureMessage(`Coach agent run over budget: ${over.join(', ')}`, 'warning');
   });
   return over;
+}
+
+/**
+ * A reply cut off at its token limit is not an error to the API: the request says OK and the round is simply lost.
+ * It gets an issue of its own, apart from the cost and time budgets, so it can't hide inside "this run was slow".
+ */
+export function reportTruncation(sessionId: string, t: { agent: string; model: string; cutOff: number; rounds: number; outcome?: AgentRun['outcome'] }) {
+  Sentry.metrics.count('breath_map.coach.truncated_rounds', t.cutOff, { attributes: { model: t.model, agent: t.agent } });
+  Sentry.withScope((scope) => {
+    scope.setFingerprint(['coach-reply-cut-off', t.agent, t.model]);
+    scope.setTags({ 'breath_map.session_id': sessionId, 'gen_ai.request.model': t.model, 'gen_ai.agent.name': t.agent });
+    scope.setContext('cut_off_replies', { cutOff: t.cutOff, rounds: t.rounds, ...(t.outcome ? { outcome: t.outcome } : {}) });
+    Sentry.captureMessage(`Coach replies cut off at the token limit: ${t.cutOff} of ${t.rounds} rounds`, 'warning');
+  });
+}
+
+/** Raises the cut-off issue for a coach run that had any. Call inside the run's span, so the issue links to its trace. */
+export function checkTruncation(sessionId: string, run: AgentRun) {
+  if (run.truncatedRounds) reportTruncation(sessionId, { agent: 'breath_coach', model: run.model, cutOff: run.truncatedRounds, rounds: run.rounds, outcome: run.outcome });
 }
 
 /** One live take's camera pipeline, as metrics and as attributes on its span. */

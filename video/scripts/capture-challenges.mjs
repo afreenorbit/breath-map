@@ -1,8 +1,9 @@
 /**
  * Real footage for the Sentry and Presage cuts (npm run dev in the repo):
- *   node scripts/capture-challenges.mjs live|game|shots
+ *   node scripts/capture-challenges.mjs live|game|agent|shots
  * live  -> public/rec/live.mp4   the live page with the live coach card, a URSing clip as the webcam and mic
  * game  -> public/rec/game.mp4   "Low and slow" with the same clip as the webcam
+ * agent -> public/rec/agent.mp4  the coach agent running on a saved take (SESSION=<id>), then its run page
  * shots -> public/shots/*.png    2x stills of the pages the cuts show
  * Clip: URSing dataset (Zenodo 10.5281/zenodo.6404999, CC BY 4.0), made with ffmpeg into capture/acgn.{mjpeg,wav}.
  */
@@ -95,6 +96,36 @@ if (mode === 'live') {
     m.stop = now();
     await page.getByRole('button', { name: /^Stop$/ }).click();
     await page.waitForTimeout(2500);
+    return m;
+  });
+} else if (mode === 'agent') {
+  // SESSION=<id of a saved take without a coach report>: the coach agent runs on it, then its own run page.
+  await record('agent', async (page, startRec) => {
+    await page.goto(`${BASE}/#/report/${process.env.SESSION}`);
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(1500);
+    await startRec();
+    await page.waitForTimeout(800);
+    const m = { start: now() };
+    await page.getByRole('button', { name: /Analyse it now/ }).click();
+    await page.getByRole('button', { name: /Print lyric sheet/ }).waitFor({ timeout: 90000 });
+    m.report = now();
+    await page.waitForTimeout(1500);
+    const glide = (to, sec) => page.evaluate(([y, d]) => new Promise((done) => {
+      const y0 = scrollY, t0 = performance.now();
+      const step = (t) => { const k = Math.min(1, (t - t0) / (d * 1000)); scrollTo(0, y0 + (y - y0) * (k * k * (3 - 2 * k))); if (k < 1) requestAnimationFrame(step); else done(); };
+      requestAnimationFrame(step);
+    }), [to, sec]);
+    await glide(900, 2.5);
+    await page.waitForTimeout(1500);
+    m.marks = now();
+    await page.goto(`${BASE}/#/agent`);
+    await page.locator('.tool-steps').waitFor();
+    m.runs = now();
+    await page.waitForTimeout(1200);
+    await glide(700, 2);
+    await page.waitForTimeout(3000);
+    m.end = now();
     return m;
   });
 } else if (mode === 'shots') {

@@ -21,7 +21,9 @@ A voice teacher watches your chest and belly and tells you where to breathe. Mos
 
 ## Demo
 
-{% embed https://youtu.be/TZ01ZnQXSE8 %}
+{% embed https://youtu.be/NoLtNF38rlo %}
+
+**In the video:** the live chest and belly signals (0:20), my own breathing on my webcam (0:38), and the live coach catching a singer as she runs out of air (0:52).
 
 **A live take:** Presage's chest (orange) and belly (green) signals, moving as the singer breathes.
 
@@ -32,6 +34,12 @@ A voice teacher watches your chest and belly and tells you where to breathe. Mos
 ![Report with breath count, belly share and the air left through the song](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/devpost/report.jpg)
 
 *The singer in these screenshots is from the public [URSing dataset](https://doi.org/10.5281/zenodo.6404999) (CC BY 4.0), played through the app as the webcam.*
+
+**And this is me,** playing *Low and slow* on my own webcam. No singing, just breathing: the lantern follows my breath, and each breath earns its stars.
+
+![Screen recording: the lantern rises and sinks with my breathing while breaths and stars are counted](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/presage/low-and-slow-live.gif)
+
+*A real screen recording, cropped to the game. I blurred my face for privacy.*
 
 ## Code
 
@@ -110,7 +118,7 @@ The camera sees the body move and the microphone knows when the voice stops, so 
 | Heart rate | Off by default | If turned on, until you delete the session |
 | Audio | Your computer. If word timing is on, also Groq's Whisper service (can be turned off) | Until you delete the session |
 | Breathing numbers and lyrics | One AI coach, optional: Groq, Claude, Adaption, or a model on your own computer. **Never video or audio** | Until you delete the session; the AI service follows its own terms |
-| AI coach logs | Sentry, only if you add a key. Never video or audio | Under your Sentry settings |
-| Game | Nothing is saved except your best score, in your browser | Until you clear it |
+| Logs | Sentry, only if you add a key: the AI coach's prompts (breathing numbers and lyrics), replies and tool calls, your 👍 / 👎 and note, and counts from live takes and the game (camera frames, camera problems, breaths, cues shown). Never video or audio | Under your Sentry settings |
+| Game | The server saves nothing. Your scores stay in your browser | Until you clear them |
 
-**Deletion:** every report has a Delete button that removes the session and its audio. There are no accounts, ads or analytics, and nothing is shared beyond the services above.
+**Deletion:** every report has a Delete button that removes the session and its audio. It doesn't remove what the services above already received. There are no accounts or ads, and nothing is shared beyond those services.

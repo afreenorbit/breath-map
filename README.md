@@ -11,7 +11,7 @@ finds where you ran out of air, and pencils breath marks onto your lyrics, like 
 
 | [![Sentry cut: Breath Map × Sentry](docs/media/sentry-cut-poster.jpg)](docs/media/sentry-cut.mp4) | [![Presage cut: the live coach catches a singer running out of air](docs/media/presage-cut-poster.jpg)](docs/media/presage-cut.mp4) |
 | --- | --- |
-| **[Sentry cut](docs/media/sentry-cut.mp4)** (1:39): a coach agent that silently gave up, the trace that showed why, and the fixes. | **[Presage cut](docs/media/presage-cut.mp4)** (1:30): breathing from a webcam, the live coach, and 8 real singers. |
+| **[Sentry cut](docs/media/sentry-cut.mp4)** (2:16): a coach agent that silently gave up, the trace that showed why, the fixes, and a real run of the agent next to its trace. | **[Presage cut](docs/media/presage-cut.mp4)** (1:45): breathing from a webcam, a live round of the breathing game (the maker's own, face blurred), the live coach, and 8 real singers. |
 
 **Built with Adaption:** the coach agent running on Adaption writes the best breathing plans on songs it has never seen
 (**0.941**, ahead of a local Qwen3.5-4B at 0.909 and the rule coach at 0.851), Adaption invented the singer Q&A behind
@@ -138,7 +138,7 @@ Straight from our Sentry project:
 | --- | --- |
 | **Before:** round after round of chat spans, no tool calls, then `gave_up`. | **After:** the agent span finishes in 26.6 s, with tool calls from round two. |
 | ![AI Agents dashboard: 103 LLM calls, 214 tool calls, 427,908 tokens](docs/screenshots/sentry/01-ai-agents-dashboard.jpg) | ![Issues: coach agent runs over budget, cost and time](docs/screenshots/sentry/11-issues-over-budget.jpg) |
-| **AI Agents dashboard** over development: 103 model calls, 214 tool calls, 427,908 tokens. | **Over-budget issues:** a run cost $0.052 against a $0.05 budget; another took 19 s against 15 s. |
+| **AI Agents dashboard** over development: 103 model calls, 214 tool calls, 427,908 tokens. | **Over-budget issues:** a run cost $0.052 against a $0.05 budget; another took 19 s against the 15 s limit of the time (now 30 s). |
 | ![Conversations: one take with 5 errors](docs/screenshots/sentry/08-conversations-list.jpg) | ![The broken tool call: No line 0. Lines are 0..-1.](docs/screenshots/sentry/07-broken-tool-call.jpg) |
 | **Conversations:** one take stands out with 5 errors. | **The broken tool call** behind them, now fixed. |
 | ![Claude chat span: 1,799 of 1,803 input tokens read from cache](docs/screenshots/sentry/13-claude-cache-read.jpg) | ![A singer's thumbs-down attached to the trace that wrote the plan](docs/screenshots/sentry/12-feedback-on-trace.jpg) |
@@ -149,7 +149,8 @@ Straight from our Sentry project:
 | Model calls | Every model call is a `gen_ai.chat` span: messages, reply, tool calls, `finish_reasons`, tokens in, out and cached. Adaption isn't auto-instrumented, so Breath Map writes these spans itself. |
 | Conversations | The take's session id is the conversation id, so a coach run and the singer's follow-up questions show up as one conversation. |
 | Coach feedback | 👍 / 👎 (and an optional note) under the coach's advice is saved with the take and sent to Sentry as **user feedback on the trace of the run that wrote it**, so a bad answer leads straight to its model and tool calls. |
-| Agent budgets | Each coach run reports cost, latency and tokens as **metrics**. A run over `AGENT_BUDGET_USD` (default $0.05) or `AGENT_BUDGET_MS` (15 s) raises a **warning issue** with the run attached, so Sentry's issue alerts fire. |
+| Agent budgets | Each coach run reports cost, latency and tokens as **metrics**. A run over `AGENT_BUDGET_USD` (default $0.05) or `AGENT_BUDGET_MS` (30 s) raises a **warning issue** with the run attached, so Sentry's issue alerts fire. |
+| Cut-off replies | A model reply that hits its token limit looks fine to the API but loses the round. Any run with one raises **its own issue**, linked to the run's trace. |
 | Camera pipeline | Live takes record Presage frames sent and failed, browser stalls, readiness codes (no face, chest not visible, too dark…) and reading coverage as span attributes and metrics, so bad lighting or a weak camera shows up across users. |
 | Accuracy in CI | `.github/workflows/quality.yml` runs the tests and `npm run quality` on every push. With a `SENTRY_DSN` secret, each run is a trace with accuracy metrics for that commit, and falling below the floors (under 75% of gaps, under 72% of breaths in a gap, or less than 10 points over the control; set just under today's 79% and 76%) opens a Sentry **error issue**, like a crash would. |
 

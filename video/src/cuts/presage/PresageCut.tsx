@@ -21,7 +21,7 @@ const PO = acc.pooled;
 const S = TL.byId;
 const CATCH_REL = S.live.lines.p09.rel - 8; // the real low-air cue (take 13.0 s) lands just before "It caught her..."
 const LIVE_T0 = 13.0 - CATCH_REL / FPS;
-const GAME_T0 = 24.5; // seconds into public/rec/game.mp4: the round goes 5/6 -> 6/6 breaths, 3 stars
+const ME_T0 = 1.0; // seconds into public/rec/own-game-crop.mp4: a new round starts, 0 -> 3 breaths
 
 // ---------------------------------------------------------------- 1 · the problem
 const LYRIC = 'and I hold on to this note until the very end'.split(' ');
@@ -132,9 +132,10 @@ const CODE = [
   '});',
   'sdk.useCustomInput(); sdk.start();',
 ];
+const LIVE_REC_T0 = 13.5; // seconds into public/rec/live.mp4: both traces are running
 const PresageScene: React.FC<P> = ({ sc }) => {
   const f = useCurrentFrame();
-  const p6 = at(sc, 'p06'), p7 = at(sc, 'p07') - 6;
+  const p7 = at(sc, 'p07') - 6, dash = at(sc, 'p21') - 6;
   const chip = ease(f, 4, 20, 0, 1, land);
   const t = 2 + f / 30;
   return (
@@ -146,23 +147,14 @@ const PresageScene: React.FC<P> = ({ sc }) => {
       </div>
       <Shot from={0} to={p7 + 8} fadeIn={0}>
         <AbsoluteFill>
-          <div style={{ position: 'absolute', left: 150, top: 170 }}>
-            <Label text="an ordinary webcam" style={{ marginBottom: 14 }} />
-            <Webcam t0={2} w={480} h={640} rec zones={ease(f, p6 + 30, p6 + 44)} />
-          </div>
-          <div style={{ position: 'absolute', left: 690, top: 170 }}>
-            <Label text="presage: breathing, in real time" color={C.belly} style={{ marginBottom: 14 }} />
-            <Panel style={{ width: 1080, height: 640, padding: '28px 34px' }}>
-              <div style={{ display: 'flex', gap: 28, fontFamily: F.sans, fontSize: 26, color: C.muted, alignItems: 'center' }}>
-                {[['chest', C.chest], ['belly', C.belly]].map(([k, c]) => <span key={k} style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span style={{ width: 14, height: 14, borderRadius: 7, background: c }} />{k}</span>)}
-                <span style={{ marginLeft: 'auto', ...mono, fontSize: 19, color: C.faint }}>{t.toFixed(1)} s</span>
-              </div>
-              <div style={{ marginTop: 50 }}><Traces t={t} w={1010} h={470} voice={false} /></div>
-            </Panel>
+          <Screen src="rec/live.mp4" video={{ startFrom: LIVE_REC_T0 * FPS }} w={1920} h={1080} glow={C.belly} cy={500}
+            keys={[{ f: 0, x: 960, y: 400, z: 1.25, rx: 6, ry: -7 }, { f: 70, x: 960, y: 395, z: 1.4, rx: 2, ry: -3 }, { f: p7, x: 1235, y: 360, z: 2.3, rx: 0, ry: 0 }]} />
+          <div style={{ position: 'absolute', left: 0, right: 0, top: 812, display: 'flex', justifyContent: 'center', opacity: ease(f, 20, 40) }}>
+            <span style={{ padding: '8px 22px', borderRadius: 999, background: 'rgba(16,11,26,0.92)', border: '1px solid rgba(255,255,255,0.14)', ...mono, fontSize: 18, color: C.muted }}>the real app, screen recorded · singer: URSing ACGN, CC BY 4.0</span>
           </div>
         </AbsoluteFill>
       </Shot>
-      <Shot from={p7} to={sc.dur}>
+      <Shot from={p7} to={dash + 8}>
         <AbsoluteFill>
           <div style={{ position: 'absolute', left: 110, top: 200 }}><CodeCard file="server/presage/live.ts" code={CODE} at={4} cps={2.2} width={860} hl={[5, 6]} hlAt={70} /></div>
           <div style={{ position: 'absolute', left: 1030, top: 200 }}>
@@ -175,6 +167,26 @@ const PresageScene: React.FC<P> = ({ sc }) => {
           </div>
         </AbsoluteFill>
       </Shot>
+      {/* the project's own Presage developer portal (the key is masked by the portal) */}
+      <Shot from={dash} to={sc.dur}>
+        <Screen src="shots/presage-dashboard.jpg" w={1530} h={590} glow={C.belly} cy={490}
+          keys={[{ f: 0, x: 765, y: 295, z: 1.05, rx: 5, ry: -7 }, { f: sc.dur - dash, x: 860, y: 280, z: 1.25, rx: 1, ry: -2 }]}>
+          <Ring x={661} y={254} w={777} h={37} at={26} color={C.chest} />
+        </Screen>
+      </Shot>
+    </AbsoluteFill>
+  );
+};
+
+// ---------------------------------------------------------------- 3b · the maker breathing, live: a screen recording of Low and slow, in real time, face blurred
+const Me: React.FC<P> = ({ sc }) => {
+  const f = useCurrentFrame();
+  return (
+    <AbsoluteFill>
+      <Kicker text="LOW AND SLOW · A GAME YOU PLAY BY BREATHING" at={2} color={C.belly} />
+      <Screen src="rec/own-game-crop.mp4" video={{ startFrom: ME_T0 * FPS }} w={1140} h={436} glow={C.belly} cy={490}
+        keys={[{ f: 0, x: 570, y: 218, z: 1.42, rx: 5, ry: -6 }, { f: 40, x: 570, y: 218, z: 1.55, rx: 0, ry: 0 }, { f: sc.dur, x: 570, y: 218, z: 1.6, rx: 0, ry: 0 }]} />
+      <div style={{ position: 'absolute', right: 70, top: 72, ...mono, fontSize: 18, color: C.muted, textAlign: 'right', opacity: ease(f, 14, 28) }}>real screen recording, real time · face blurred for privacy</div>
     </AbsoluteFill>
   );
 };
@@ -425,19 +437,14 @@ const Privacy: React.FC<P> = ({ sc }) => {
   );
 };
 
-// ---------------------------------------------------------------- 7 · game + report
+// ---------------------------------------------------------------- 7 · report
 const More: React.FC<P> = ({ sc }) => {
   const f = useCurrentFrame();
   const p13 = at(sc, 'p13') - 8;
   const half = Math.round((sc.dur - p13) * 0.55);
   return (
     <AbsoluteFill>
-      <Shot from={0} to={p13 + 8} fadeIn={0}>
-        <Kicker text="LOW AND SLOW · A CAMERA BREATHING GAME" at={2} color={C.belly} />
-        <Screen src="rec/game.mp4" video={{ startFrom: GAME_T0 * 30 }} w={1920} h={1080} glow={C.belly} cy={500}
-          keys={[{ f: 0, x: 960, y: 640, z: 0.74, rx: 7, ry: -9 }, { f: p13, x: 820, y: 680, z: 0.95, rx: 3, ry: -3 }]} />
-      </Shot>
-      <Shot from={p13} to={sc.dur}>
+      <Shot from={p13} to={sc.dur} fadeIn={0}>
         <Kicker text="AFTER THE TAKE · YOUR LYRICS, PENCILLED IN" at={2} />
         <Screen src="shots/report-sample.png" w={1920} h={2916} glow={C.gold} cy={480}
           keys={[{ f: 0, x: 700, y: 1210, z: 1.2, rx: 6, ry: 12 }, { f: half, x: 700, y: 1250, z: 1.4, rx: 3, ry: 6 }, { f: sc.dur - p13, x: 1130, y: 2250, z: 1.15, rx: 4, ry: -6 }]}>
@@ -466,12 +473,13 @@ const Outro: React.FC<P> = ({ sc }) => {
 };
 
 // ---------------------------------------------------------------- audio
-const SCENES: Record<string, React.FC<P>> = { problem: Problem, product: Product, presage: PresageScene, live: Live, proof: Proof, privacy: Privacy, more: More, outro: Outro };
+const SCENES: Record<string, React.FC<P>> = { problem: Problem, product: Product, presage: PresageScene, me: Me, live: Live, proof: Proof, privacy: Privacy, more: More, outro: Outro };
 const A = (scene: string, id: string, k = 0) => S[scene].from + at(S[scene], id, k);
-// Music: "Warm" (152 BPM, beat 0.3947 s, phase 0.15) plays from 0; at the privacy scene it crosses on a beat into the
+// Music: "Warm" (152 BPM, beat 0.3947 s, phase 0.15) plays from 0; late in the proof scene it crosses on a beat into the
 // track's closing section (beat 276, 109.09 s), which then runs to the end of the video.
 const T = 0.3947, PH = 0.15;
-export const SPLICE_V = Math.round((PH + Math.round((S.privacy.from / FPS - PH) / T) * T) * FPS); // on a beat
+const TAIL_SEC = 130.8 - (PH + 276 * T); // the closing section's length: start it so the track ends with the video
+export const SPLICE_V = Math.round((PH + Math.ceil((TL.total / FPS - TAIL_SEC - PH) / T) * T) * FPS); // on a beat
 const TAIL_FROM = Math.round((PH + 276 * T) * FPS);
 const OUTRO_LOGO = S.outro.from + at(S.outro, 'p14') - 16;
 const SFX: { at: number; src: string; v: number; dur?: number }[] = [
@@ -489,6 +497,10 @@ const SFX: { at: number; src: string; v: number; dur?: number }[] = [
   { at: A('presage', 'p07') - 6, src: 'typewriter-digital', v: 0.16, dur: 60 },
   { at: A('presage', 'p07') + 8, src: 'paper-staple', v: 0.24, dur: 20 },
   { at: A('presage', 'p07') + 26, src: 'paper-staple', v: 0.24, dur: 20 },
+  { at: A('presage', 'p21') - 6, src: 'swoosh-slow', v: 0.2 },
+  { at: A('presage', 'p21') + 20, src: 'switch-tap', v: 0.2, dur: 12 },
+  { at: S.me.from, src: 'swoosh-slow', v: 0.2 },
+  { at: S.me.from + 10, src: 'sparkle', v: 0.16, dur: 60 },
   { at: S.live.from, src: 'swoosh-slow', v: 0.2 },
   { at: S.live.from + CATCH_REL - 4, src: 'hit-fast-exciting', v: 0.28, dur: 36 },
   { at: S.proof.from, src: 'transition-tech', v: 0.2 },
@@ -500,7 +512,6 @@ const SFX: { at: number; src: string; v: number; dur?: number }[] = [
   { at: A('proof', 'p17') - 6, src: 'swoosh-slow', v: 0.2 },
   { at: S.privacy.from, src: 'whoosh-fast', v: 0.18 },
   ...[0, 1, 2].map((i) => ({ at: S.privacy.from + 8 + i * 22, src: 'switch-click-quick', v: 0.18, dur: 10 })),
-  { at: S.more.from, src: 'swoosh-quick', v: 0.2 },
   { at: A('more', 'p13') - 8, src: 'swoosh-slow', v: 0.2 },
   { at: A('more', 'p13') + 4, src: 'pencil-write-short', v: 0.24, dur: 22 },
   { at: OUTRO_LOGO - 6, src: 'bass-hit-futuristic', v: 0.3, dur: 70 },

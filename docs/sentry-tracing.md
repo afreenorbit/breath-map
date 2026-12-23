@@ -59,7 +59,10 @@ breath_map.analyze_take                 the whole take
 - **Feedback.** 👍 / 👎 under the coach's advice is sent as Sentry user feedback on the trace of the run that
   wrote it.
 - **Budgets.** Each run sends cost, latency and tokens as metrics. A run over `AGENT_BUDGET_USD` ($0.05) or
-  `AGENT_BUDGET_MS` (15 s) raises a warning issue with the run attached.
+  `AGENT_BUDGET_MS` (30 s) raises a warning issue with the run attached.
+- **Cut-off replies.** A run with any reply that hit its token limit raises its own warning issue, "Coach replies cut off
+  at the token limit", linked to the run's trace. It has its own fingerprint, so it can't hide inside a slow-run issue.
+  Failed runs and "Ask the coach" answers (`COACH_CHAT_MAX_TOKENS`, default 1,500) count too.
 - **Privacy.** No video, no audio, ever. Prompts and replies are recorded only while `SENTRY_RECORD_AI_IO` is on
   (default on in development); turn it off and the spans keep only the numbers.
 
@@ -79,7 +82,7 @@ Fix ([server/coach/llm.ts](../server/coach/llm.ts), [server/coach/agent.ts](../s
 - the output budget is now `COACH_MAX_TOKENS` (default 4,000) for Groq and Adaption;
 - `ask()` reports a cut-off reply (`finish_reason === 'length'`, or Claude's `stop_reason === 'max_tokens'`);
 - when a round is cut off with no tool call, the next message tells the model: think briefly, then call the next tool;
-- the agent span counts cut-off rounds in `breath_map.truncated_rounds`, so this can be alerted on.
+- the agent span counts cut-off rounds in `breath_map.truncated_rounds`, and any run with one raises an issue.
 
 | Adaption agent, sample song | Rounds | Time | Tokens in / out | Outcome | Marks by the agent |
 | --- | --- | --- | --- | --- | --- |
@@ -136,7 +139,7 @@ No login needed. With an Adaption, Claude or Groq key and a Sentry DSN in `.env`
 
 ```bash
 COACH_PROVIDER=adaption npm run dev
-curl -X POST localhost:8787/api/demo     # coaches the sample song; the trace id is in the server log
+curl -X POST "localhost:8787/api/demo?coach=agent"   # coaches the sample song; coach.traceId in the reply is its trace
 ```
 
 `npm run check` sends a full trace and prints its id; `npm test` covers the failure paths against a scripted model.

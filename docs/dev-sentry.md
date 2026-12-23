@@ -11,6 +11,12 @@ cover_image: https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/
 
 **Breath Map** is a breath coach for singers. You sing to your laptop camera, it reads your breathing from the video, and an **AI coach agent** marks your lyric sheet the way a voice teacher would: keep this breath, breathe here instead, you ran out here.
 
+This is the app reading my own breathing in its practice game. The light rises as I breathe in and sinks as I breathe out:
+
+![Screen recording: a light rises and sinks with my breathing while breaths and stars are counted](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/presage/low-and-slow-live.gif)
+
+*A real screen recording, cropped to the game. I blurred my face for privacy.*
+
 The agent never sees the raw data. It has to ask for it through six tools, so every piece of advice can be traced back to a tool call:
 
 | Tool | What it does |
@@ -27,13 +33,15 @@ The agent never sees the raw data. It has to ask for it through six tools, so ev
 
 ## Demo
 
-{% embed https://youtu.be/1nfeLikXMhM %}
+{% embed https://youtu.be/idydsVACuLQ %}
+
+**In the video:** the agent running in the real app (1:00), the same run in Sentry (1:11), and the new cut-off alert (1:17).
 
 ## Code
 
 {% github afreenorbit/breath-map no-readme %}
 
-**Try it, no login needed:** clone the repo, add a model key and a Sentry DSN to `.env`, run `npm install` and `npm run dev`, then `curl -X POST localhost:8787/api/demo`. It coaches a sample song and sends the full trace.
+**Try it, no login needed:** clone the repo, add a model key and a Sentry DSN to `.env`, run `npm install` and `npm run dev`, then `curl -X POST "localhost:8787/api/demo?coach=agent"` (on Windows, type `curl.exe`). The agent coaches a sample song and sends the full trace.
 
 ## How I Traced My Agent with Sentry
 
@@ -52,7 +60,8 @@ analyze_take
 - **Model calls:** Sentry traces Groq and Claude automatically. Adaption isn't covered, so I write those `gen_ai.chat` spans myself (code below).
 - **Tool calls:** every tool gets a span. If a tool rejects a call, the span turns red and shows the reason.
 - **Conversations:** the coach run and the singer's follow-up questions share one conversation ID.
-- **Budgets:** a run over $0.05 or 15 seconds opens a Sentry issue.
+- **Budgets:** a run over $0.05 or 30 seconds opens a Sentry issue.
+- **Cut-off replies:** a model reply that hits its token limit opens an issue of its own.
 - **Feedback:** a singer's 👍 / 👎 is attached to the trace that wrote the advice.
 
 This is the core of the span I write by hand. The last line is the one that solved the case:
@@ -91,11 +100,11 @@ The model thinks before it acts, and the thinking alone used up my 1,200-token l
 
 - Raised the output limit to 4,000 tokens.
 - When a reply is cut off, the agent now tells the model to think briefly and call the next tool.
-- Each run records how many rounds were cut off, so I'll see it if this comes back.
+- Each run counts its cut-off rounds, and any run that has one opens a Sentry issue.
 
 ```ts
+if (reply.truncated) truncated++;   // saved on the agent span, and opens an issue
 if (!reply.calls.length) {
-  if (reply.truncated) truncated++;   // saved on the agent span
   llm.note(reply.truncated
     ? 'Your last reply ran out of room before it called a tool. Think briefly, then call the next tool straight away.'
     : 'Please use the tools, and call finish when you are done.');
@@ -115,13 +124,38 @@ if (!reply.calls.length) {
 
 Half the time and less than half the tokens. With room to think, the model also began calling several tools at once: five `get_line_detail` calls in one round. The cost was under $0.01 a run either way, so cost alone would never have revealed this bug.
 
+### 4. A comment made me check my own alert
+
+A reader praised this post for making sure the regression "pages you next time". I checked, and it wouldn't have. I saved the count of cut-off rounds on the span, but only cost and time opened issues. My 15-second limit was also too tight: healthy runs take 19–26 seconds, so a real regression would have landed in an issue that was already open.
+
+So cut-off replies now get their own issue, linked to the run's trace, and the time limit is 30 seconds:
+
+![Sentry issue feed: "Coach replies cut off at the token limit" is its own issue, separate from the time budget](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/sentry/14-cut-off-issue.jpg)
+
+To test it, I put the old 1,200-token limit back for one run:
+
+| Same song, DeepSeek, December 23 | Cut-off rounds | Rounds | Time | Result | Trace |
+| --- | --- | --- | --- | --- | --- |
+| Old limit (1,200), with the nudge | 2 | 8 | 20.3 s | finished | `89e89cfd` |
+| Current limit (4,000) | **1** | 7 | 27.5 s | finished | `e006dfda` |
+
+The second row surprised me. Even with the bigger limit, one reply was still cut off, at exactly 4,000 output tokens. Its last breath mark came through without a note:
+
+![The cut-off reply: 4K output tokens, and a place_breath_mark call with no note](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/sentry/15-cut-off-reply.jpg)
+
+The run still finished, so nothing looked wrong from outside. Across the 8 runs I made at 4,000 tokens that day, 2 had one cut-off reply each. So the bug is much smaller, but not gone, and now I get told when it happens.
+
 ## Traces and Screenshots
 
 **AI Agents dashboard:** 103 model calls, 214 tool calls and 427,908 tokens in one hour of testing.
 
 ![Sentry AI Agents dashboard](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/sentry/01-ai-agents-dashboard.jpg)
 
-**Budget issues:** runs that cost too much or take too long show up like any other bug.
+**One run, step by step:** 6 model calls, 21 tool calls, 28K tokens, 25.5 seconds and no errors (trace `6a27a602`).
+
+![Sentry Agent Activity: each model call and tool call of one coaching run, in order](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/sentry/16-agent-activity.jpg)
+
+**Budget issues:** runs that cost too much or take too long show up like any other bug. (Taken when the time limit was still 15 seconds.)
 
 ![Sentry issues: one run over the cost budget, one over the time budget](https://raw.githubusercontent.com/afreenorbit/breath-map/main/docs/screenshots/sentry/11-issues-over-budget.jpg)
 

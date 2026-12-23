@@ -6,6 +6,7 @@ import { fakeServer, groqHandler } from './helpers.js';
 test('coach agent runs its tool loop on Adaption', async () => {
   const fake = await fakeServer(groqHandler);
   try {
+    process.env.DOTENV_CONFIG_PATH = 'no-such.env'; // a developer's own .env must not steer this test
     process.env.COACH_PROVIDER = 'adaption';
     process.env.ADAPTION_KEY = 'adaption-test-value';
     process.env.ADAPTION_BASE_URL = `http://127.0.0.1:${fake.port}/api/v1`;

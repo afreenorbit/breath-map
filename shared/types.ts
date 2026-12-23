@@ -143,6 +143,8 @@ export interface AgentRun {
   /** Estimated from the model's list price; null when the price isn't known. */
   costUsd: number | null;
   outcome: 'finished' | 'forced_finish' | 'gave_up' | 'failed';
+  /** Model replies that hit the output token limit, with or without a tool call. Left out when there were none. */
+  truncatedRounds?: number;
   error?: string;
 }
 

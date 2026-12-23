@@ -33,7 +33,7 @@ export async function startApp(env: Record<string, string>) {
   for (let i = 0; i < 100; i++) {
     try { const r = await fetch(`${base}/api/health`); if (r.ok) break; } catch { /* not up yet */ }
     await new Promise((r) => setTimeout(r, 150));
-    if (i === 99) throw new Error(`server did not start:\n${log}`);
+    if (i === 99) { child.kill(); throw new Error(`server did not start:\n${log}`); } // a server left running would hang the test run
   }
   return { base, port, log: () => log, stop: () => new Promise<void>((r) => { child.once('exit', () => r()); child.kill(); }) };
 }

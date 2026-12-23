@@ -26,6 +26,8 @@ export const config = {
    * after round. 4000 leaves room to think and still call the tool.
    */
   coachMaxTokens: Number(process.env.COACH_MAX_TOKENS) > 0 ? Number(process.env.COACH_MAX_TOKENS) : 4000,
+  /** The same for one "Ask the coach" answer. gpt-oss-120b thinks first too, so 400 could cut an answer off. */
+  chatMaxTokens: Number(process.env.COACH_CHAT_MAX_TOKENS) > 0 ? Number(process.env.COACH_CHAT_MAX_TOKENS) : 1500,
   /** Adaption's hosted models for the coach agent (COACH_PROVIDER=adaption), OpenAI-compatible chat completions. */
   adaptionApiKey: process.env.ADAPTION_KEY?.trim() || process.env.ADAPTION_API_KEY?.trim() || '',
   adaptionModel: process.env.ADAPTION_MODEL?.trim() || 'deepseek-v4.1-flash-1017',

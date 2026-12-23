@@ -9,6 +9,7 @@ test('the trained coach coaches in one call, and falls back to the rules on a ba
     ? { json: { id: 'c', object: 'chat.completion', model: 'breath-coach', choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: reply } }], usage: { prompt_tokens: 410, completion_tokens: 120 } } }
     : { status: 404, json: {} }));
   try {
+    process.env.DOTENV_CONFIG_PATH = 'no-such.env'; // a developer's own .env must not steer this test
     process.env.COACH_PROVIDER = 'adaption';
     delete process.env.ADAPTION_KEY;
     delete process.env.GROQ_API_KEY;

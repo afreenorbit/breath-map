@@ -17,7 +17,7 @@ import { estimateCost } from './cost.js';
 import type { AgentRun } from '../../shared/types.js';
 import { ruleCoach, ruleAnswer } from './fallback.js';
 import { pickWarmup } from '../analysis/yourCode.js';
-import { checkAgentRun } from '../observe.js';
+import { checkAgentRun, checkTruncation, reportTruncation } from '../observe.js';
 import { findProblems } from './context.js';
 import { runTrainedCoach } from '../adaption/trainedCoach.js';
 
@@ -76,7 +76,8 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
         inputTokens: inTok, outputTokens: outTok,
         ...(cacheRead ? { cachedInputTokens: cacheRead } : {}), ...(cacheWrite ? { cacheWriteTokens: cacheWrite } : {}),
         // Only Anthropic publishes its cache prices; other providers' cached tokens are priced as normal input.
-        costUsd: estimateCost(llm.model, inTok, outTok, undefined, llm.provider === 'anthropic' ? { read: cacheRead, write: cacheWrite } : {}), outcome, error,
+        costUsd: estimateCost(llm.model, inTok, outTok, undefined, llm.provider === 'anthropic' ? { read: cacheRead, write: cacheWrite } : {}), outcome,
+        ...(truncated ? { truncatedRounds: truncated } : {}), error,
       });
 
       try {
@@ -107,10 +108,10 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
           outTok += res.outputTokens;
           cacheRead += res.cachedInputTokens ?? 0;
           cacheWrite += res.cacheWriteTokens ?? 0;
+          if (res.truncated) truncated++;
           if (!res.calls.length) {
             // A reply cut off at the token limit before any tool call wastes the whole round (seen in Sentry:
             // finish_reason "length", 1200 output tokens, no text, nine rounds in a row). Say so plainly.
-            if (res.truncated) truncated++;
             llm.note(res.truncated
               ? 'Your last reply ran out of room before it called a tool. Think briefly, then call the next tool straight away.'
               : 'Please use the tools, and call finish when you are done.');
@@ -131,7 +132,10 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
         agentSpan.setAttribute('error.type', err instanceof Error ? err.name : 'Error');
         Sentry.captureException(err);
         console.warn('[coach] agent failed, using rule-based coach:', err instanceof Error ? err.message : err);
-        return { ...ruleCoach(a), traceId: agentSpan.spanContext().traceId, run: run('failed', err instanceof Error ? err.message.slice(0, 200) : String(err)) };
+        const failed = run('failed', err instanceof Error ? err.message.slice(0, 200) : String(err));
+        agentSpan.setAttributes({ 'breath_map.outcome': failed.outcome, 'breath_map.truncated_rounds': truncated });
+        checkTruncation(sessionId, failed);
+        return { ...ruleCoach(a), traceId: agentSpan.spanContext().traceId, run: failed };
       }
       const r = run(draft.finished ? (forced ? 'forced_finish' : 'finished') : 'gave_up', rejected);
 
@@ -152,6 +156,7 @@ export async function runCoachAgent(sessionId: string, a: Analysis): Promise<Coa
       });
       const over = checkAgentRun(sessionId, r);
       if (over.length) agentSpan.setAttribute('breath_map.over_budget', over.join(', '));
+      checkTruncation(sessionId, r);
 
       // If the model never finished or placed nothing, fill the gaps from the rule coach.
       const rules = ruleCoach(a);
@@ -225,7 +230,7 @@ export async function askCoach(sessionId: string, a: Analysis, report: CoachRepo
         res = await groq.chat.completions.create({
         model: config.groqModel,
         temperature: 0.5,
-        max_completion_tokens: 400,
+        max_completion_tokens: config.chatMaxTokens,
         messages: [
           { role: 'system', content: `${SYSTEM}\n\nNow answer the singer's follow-up question in at most 4 sentences, using this data:\n${JSON.stringify(context)}` },
           ...history.slice(-6).map((h) => ({ role: h.role === 'user' ? ('user' as const) : ('assistant' as const), content: h.text })),
@@ -238,8 +243,16 @@ export async function askCoach(sessionId: string, a: Analysis, report: CoachRepo
         Sentry.captureException(err);
         return ruleAnswer(a, report, question);
       }
-      span.setAttributes({ 'gen_ai.usage.input_tokens': res.usage?.prompt_tokens ?? 0, 'gen_ai.usage.output_tokens': res.usage?.completion_tokens ?? 0 });
-      return res.choices[0]?.message?.content?.trim() || ruleAnswer(a, report, question);
+      const reply = res.choices[0];
+      const cutOff = reply?.finish_reason === 'length';
+      span.setAttributes({
+        'gen_ai.usage.input_tokens': res.usage?.prompt_tokens ?? 0, 'gen_ai.usage.output_tokens': res.usage?.completion_tokens ?? 0,
+        ...(reply?.finish_reason ? { 'gen_ai.response.finish_reasons': JSON.stringify([reply.finish_reason]) } : {}),
+        'breath_map.truncated_rounds': cutOff ? 1 : 0,
+      });
+      if (cutOff) reportTruncation(sessionId, { agent: `${AGENT}_chat`, model: config.groqModel, cutOff: 1, rounds: 1 });
+      // Half a sentence is worse than the plain answer from the numbers.
+      return (cutOff ? '' : reply?.message?.content?.trim()) || ruleAnswer(a, report, question);
     },
   );
 }

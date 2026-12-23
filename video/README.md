@@ -21,7 +21,7 @@ npx remotion render src/index.ts BreathMap out/breath-map-promo-nobgm.mp4 --prop
 
 ## Challenge cuts: Sentry and Presage
 
-Two more compositions, `SentryCut` (1:39) and `PresageCut` (1:30), each telling product → problem → how Sentry or Presage
+Two more compositions, `SentryCut` (2:16) and `PresageCut` (1:45), each telling product → problem → how Sentry or Presage
 solved it → impact on real singers. Finished copies: [`docs/media/`](../docs/media/).
 
 | Path | What |
@@ -31,7 +31,7 @@ solved it → impact on real singers. Finished copies: [`docs/media/`](../docs/m
 | `src/cuts/presage/accuracy.json` | Per-singer accuracy from the 8 URSing fixtures |
 | `src/cuts/presage/live-replay.json` | The app's live coach run over a real take at 10 Hz (the "air is running low" catch at 13.0 s) |
 | `scripts/vo3.mjs` | Voice lines (Groq Orpheus or edge-tts), trimmed and normalised to -16 LUFS, then transcribed with Whisper to catch mispronounced words |
-| `scripts/capture-challenges.mjs` | Screenshots and screen recordings of the live page and the Low and slow game |
+| `scripts/capture-challenges.mjs` | Screenshots and screen recordings of the live page, the Low and slow game and the coach agent running |
 | `scripts/stills.mjs` | QA: render chosen frames and tile them into a contact sheet |
 
 Music: "Excavation" (Sentry) and "Warm" (Presage) from Pixabay, kept out of git (`public/music/`).
